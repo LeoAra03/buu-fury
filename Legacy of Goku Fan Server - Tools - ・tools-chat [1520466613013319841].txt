@@ -1,0 +1,12 @@
+==============================================================
+Guild: Legacy of Goku Fan Server
+Channel: Tools / ・tools-chat
+==============================================================
+
+[28-06-2026 8:24] chronofgc
+What features you want in a new RPG Maker?  Mine are both backed by C, have Luna (Lua.5.5 with added C# features and classes I would really call this Lua 6.0 if this was an update), custom spriteset animation tools and charset makers, visual scripting backed by C# (RPG Event commands), setup for pixel art from the get go
+
+
+==============================================================
+Exported 1 message(s)
+==============================================================

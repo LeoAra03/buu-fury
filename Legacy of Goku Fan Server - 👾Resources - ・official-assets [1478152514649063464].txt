@@ -1,0 +1,143 @@
+==============================================================
+Guild: Legacy of Goku Fan Server
+Channel: 👾Resources / ・official-assets
+Topic: Official sprites and assets from all Legacy of Goku games.
+==============================================================
+
+[02-03-2026 19:15] theredheadhenry (pinned)
+# Sprite Rips 👾
+**Legacy of Goku Sprites**
+- https://www.spriters-resource.com/game_boy_advance/dbzlog/
+- https://spritedatabase.net/game/977
+**Legacy of Goku 2 Sprites**
+- https://www.spriters-resource.com/game_boy_advance/dbzlog2/
+- https://spritedatabase.net/game/978
+**Buu's Fury Sprites**
+- https://www.spriters-resource.com/game_boy_advance/dbzbuusfury/
+- https://spritedatabase.net/game/976
+
+
+[02-03-2026 19:26] theredheadhenry (pinned)
+# All Buu's Fury Character Sprites 🤖
+
+This does include color variants, however the color variants are not properly colored- I believe this was done in game using color palettes.
+
+Additionally, Buu's Fury sprites rendered differently than LOG2. The original sprites from Buu's Fury did not contain shadows, unlike LOG2 where the shadows were part of the character sprites. Shadows were added as sperate elements in-game for Buu's Fury. As a result shadows are not part of the sprites ripped from this, so you have to add your own shadow sprites.
+
+Thanks to Jenova and team who provided me this last year. Pinning this for everyone to use. Enjoy!
+
+{Attachments}
+https://cdn.discordapp.com/attachments/1478152514649063464/1478156453423481005/Buu_Fury_Character_Sprites.rar?ex=6b0b54f9&is=6b0a0379&hm=ed7ecb4643da324cfdf982ce33e92353ecb565fe73afc560f57108976eee2c59&
+
+
+[02-03-2026 19:40] theredheadhenry
+# Sound Effects 💥
+Legacy of Goku 2, Buu's Fury, and DBGT Transformations in-game sound effects. Compiled from Neon.
+
+{Attachments}
+https://cdn.discordapp.com/attachments/1478152514649063464/1478160070322946169/Sound.zip?ex=6b0b5857&is=6b0a06d7&hm=db3e0b8a78d235abed0241d89d7dcc80e385562a8c6b880aa8fc41b52f85ff19&
+
+
+[02-03-2026 20:26] theredheadhenry
+# Music 🎵
+
+**Legacy of Goku OST**
+https://downloads.khinsider.com/game-soundtracks/album/dragon-ball-z-legacy-of-goku-soundtrack
+**Legacy of Goku 2 OST**
+https://downloads.khinsider.com/game-soundtracks/album/dragon-ball-z-legacy-of-goku-ii
+**Buu's Fury OST**
+https://downloads.khinsider.com/game-soundtracks/album/dragon-ball-z-buu-s-fury-soundtrack
+
+
+[03-03-2026 17:50] terrabunny
+impulse tracker files for legacy of goku  https://archive.org/details/dbz_originals
+
+{Embed}
+https://archive.org/details/dbz_originals
+Dragon ball z legacy of goku tracker files : Free Download, Borrow,...
+impulse tracker files for legacy of goku
+https://images-ext-1.discordapp.net/external/OrogrrDsI81v1YRucj6AjEDYdsAub0AtDYSluhWDGD8/https/archive.org/services/img/dbz_originals
+
+
+[09-03-2026 13:48] dragonrefuge
+# All items from Buu's Fury 🍎 
+Includes json files and spritesheets with data of all items, organized by category: Supplies, Story Items, Body, Hands, Feet, Accessories.
+Expect icons, name, name variations, and description for each item.
+
+*Items have other data in their struct related to stat effects, but I haven't understood that part yet.*
+
+{Attachments}
+https://cdn.discordapp.com/attachments/1478152514649063464/1480608303833682132/items.zip?ex=6b0b05f0&is=6b09b470&hm=590d0916da7bb2b35cdb0f8a12cf4f8e22476901bbfa7a6793724593898f3ccb&
+
+
+[29-03-2026 14:00] terrabunny
+
+
+{Forwarded Message}
+Since I don't have permissions to post in the #・official-assets  chat, I'll post here
+Originally sent: 29-03-2026 13:58
+{Attachments}
+https://cdn.discordapp.com/attachments/1478152514649063464/1487858948013948958/font_in_assert.png?ex=6b0b08a0&is=6b09b720&hm=6d0602246883524e8e249a7732674a90aa4d402bd45f266c9dc3818df4627b0b&
+https://cdn.discordapp.com/attachments/1478152514649063464/1487858948496298056/font_numbers.png?ex=6b0b08a0&is=6b09b720&hm=5c98ce1d39dfaab6843fb4df232ce6860bee0021dab0e7e69b6145f12aa40316&
+https://cdn.discordapp.com/attachments/1478152514649063464/1487858948936695878/font_pause_menu.png?ex=6b0b08a0&is=6b09b720&hm=f3631b6bf4398053357204826776c2bf39c8b50be2aa20af3fef75b5e439da21&
+https://cdn.discordapp.com/attachments/1478152514649063464/1487858949276438639/font_timers.png?ex=6b0b08a0&is=6b09b720&hm=661f8dfec286371eb06528e8d634892eb65167e1af2b686eacf7bc454f510752&
+https://cdn.discordapp.com/attachments/1478152514649063464/1487858949691805736/font_unk0.png?ex=6b0b08a0&is=6b09b720&hm=4333f2fddcc5df1df3ea928f4e53c5ca96ab7229c79b5e99a1927ae832ef355c&
+https://cdn.discordapp.com/attachments/1478152514649063464/1487858950174019785/font_unk1.png?ex=6b0b08a0&is=6b09b720&hm=0d437a5421115453e6b49ab1e2dec04ddcc1b0fe34035ccc5dfe6551e0320d10&
+
+
+
+[06-05-2026 17:23] terrabunny
+https://youtube.com/playlist?list=PLTOvBcsiSnY8SzAwDyOetZzGlrOpLn3is&si=FFcp8qajEzYCTXGC
+
+{Embed}
+https://youtube.com/playlist?list=PLTOvBcsiSnY8SzAwDyOetZzGlrOpLn3is&si=FFcp8qajEzYCTXGC
+Dragon ball Z Buu's Fury OST
+https://images-ext-1.discordapp.net/external/9Idc2iD8PV5GgVl2y47XSnaET3JDbshQ5VCwFzQ-Qjk/%3Fsqp%3D-oaymwEXCOADEI4CSFryq4qpAwkIARUAAIhCGAE%3D%26rs%3DAOn4CLAQGxXG-sm47VEvglJ_8X0wnKvJdg%26days_since_epoch%3D20579/https/i.ytimg.com/vi/B-Q8PgmDbJk/hqdefault.jpg
+
+
+[06-05-2026 17:24] terrabunny
+https://youtube.com/playlist?list=PLTOvBcsiSnY9ujxkUTX6lBIE9ereDa0U0&si=ego6YQgiW5nnktqD
+
+{Embed}
+https://youtube.com/playlist?list=PLTOvBcsiSnY9ujxkUTX6lBIE9ereDa0U0&si=ego6YQgiW5nnktqD
+Dragon Ball Z Legacy of Goku II OST
+https://images-ext-1.discordapp.net/external/XrX0dzTZhhTN6fCmtI3jaYdN69QdpPoC9Dm6Fjp6JOo/%3Fsqp%3D-oaymwEXCOADEI4CSFryq4qpAwkIARUAAIhCGAE%3D%26rs%3DAOn4CLA8ik7h5lFGBvA2L-Ft7_1J2q9ZeQ%26days_since_epoch%3D20579/https/i.ytimg.com/vi/ivx3xAWWiVU/hqdefault.jpg
+
+
+[26-09-2026 11:15] theredheadhenry
+
+
+{Forwarded Message}
+Here are the 187 graphics banks used by the in-game maps. I unscrambled them as proof of concept by counting which tiles repeatedly sit beside which, and how consistently. A more useable 4x4/8x8 tileset will be derived in the future.
+Originally sent: 26-09-2026 3:55
+{Attachments}
+https://cdn.discordapp.com/attachments/1478152514649063464/1553409618846158858/Inferred.zip?ex=6b0ae1f2&is=6b099072&hm=da294313d772f4c4225869cf666f50c463acf1d62fb2bae60c3336d1334a78c4&
+
+
+
+[27-10-2026 5:29] the_llamachicken
+
+
+{Forwarded Message}
+Here you go, habibi. Extracted everything as FLAC and included the Impulse Tracker files as well. If you open one in a tracker such as OpenMPT (conveniently free) and you can mute or solo instruments, change the tempo, edit notes, pull out samples, remix the song, etc: https://drive.google.com/file/d/1SHCra9cpWWVPg7_I-i6MaPbPC_6ON0q9/view?usp=sharing ❤️
+Originally sent: 27-10-2026 5:25
+{Embed}
+https://drive.google.com/file/d/1SHCra9cpWWVPg7_I-i6MaPbPC_6ON0q9/view?usp=sharing
+OSTs.zip
+
+
+
+[11-11-2026 19:21] theredheadhenry
+
+
+{Forwarded Message}
+Not sure if posted but attached are the exported palettes from LOG2 in gpl format. Can be imported into the software Aseprite or [piskel](https://www.piskelapp.com/)
+Originally sent: 11-11-2026 19:11
+{Attachments}
+https://cdn.discordapp.com/attachments/1478152514649063464/1570201745211260938/LOG2_Palettes.zip?ex=6b0b53d4&is=6b0a0254&hm=e08e14376d5ed75211264f6371618f631e6c9b4818056e9ec42c36d705289e0d&
+
+
+
+==============================================================
+Exported 12 message(s)
+==============================================================
