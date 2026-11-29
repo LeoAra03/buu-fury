@@ -8,7 +8,7 @@ roms/
 *.srm
 *.gsf
 *.sappy
-# capturas generadas por bootcheck
+# capturas generadas por bootcheck (las de referencia se añaden a mano con -f)
 docs/boot/*.png
 !docs/boot/.gitkeep
 # parches generados: se versionan a mano cuando son un release
