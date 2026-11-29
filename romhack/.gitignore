@@ -1,0 +1,15 @@
+node_modules/
+# La ROM y cualquier dump son locales. Lo que se publica es el .bps.
+roms/
+*.gba
+*.gbc
+*.gb
+*.sav
+*.srm
+*.gsf
+*.sappy
+# capturas generadas por bootcheck
+docs/boot/*.png
+!docs/boot/.gitkeep
+# parches generados: se versionan a mano cuando son un release
+build/
