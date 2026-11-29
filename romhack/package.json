@@ -13,7 +13,10 @@
     "test": "node --test test/*.test.js",
     "scan": "node tools/romscan.mjs",
     "verify": "node tools/rom.mjs roms/buusfury.gba && npm test",
-    "decompress": "node tools/decompress.mjs scan"
+    "decompress": "node tools/decompress.mjs scan",
+    "mrsatan": "node tools/mrsatan.mjs",
+    "vm": "node tools/script-vm.mjs",
+    "play": "node tools/playthrough.mjs"
   },
   "dependencies": {
     "@wasm-gaming/mgba-wasm": "^0.3.1"
