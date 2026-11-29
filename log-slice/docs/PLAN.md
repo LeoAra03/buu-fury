@@ -45,7 +45,10 @@ telegraphs, curva de XP — y después portar los números validados a la ruta A
 
 ## Fase 2 — Tubería
 
-- [x] `npm test` (14/14) + `npm run build` + `npm run smoke` (capturas headless) — todo local.
+- [x] `npm test` (23/23) + `npm run build` + `npm run smoke` (capturas headless) — todo local.
+- [x] `npm run art:check`: puerta de calidad de arte sobre las 400 celdas (contrato en `docs/ART_CONTRACT.md`).
+- [x] `npm run legal`: rechaza ROMs, saves, `.gsf` y blobs de parche en el árbol.
+- [x] `npm run verify` = arte + legal + tests + build, como puerta única de PR.
 - [ ] Mismo trío en GitHub Actions en cada PR, subiendo `docs/screenshots/` como artefacto, para que un
       PR se revise viendo el juego y no leyendo diffs.
 - [ ] Regla dura: nadie commitea a `main`, solo ramas + PR.

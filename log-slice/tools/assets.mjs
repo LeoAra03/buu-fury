@@ -13,13 +13,17 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
-import { surface, subSurface, outlineCell, mirrorCell, encodePNG } from './png.mjs';
+import { surface, subSurface, outlineCell, mirrorCell, fillEnclosedHoles, encodePNG } from './png.mjs';
 import { GLYPHS } from './fontdata.mjs';
 
 const OUT = path.resolve(import.meta.dirname, '../public/assets');
 fs.mkdirSync(OUT, { recursive: true });
 
 const OUTLINE = [26, 22, 38, 255];
+// outlineCell() only paints into fully transparent pixels, so it must skip the
+// background glow's colour. Solid sprites use alpha 255 for everything; glows
+// stay well under this threshold.
+const SOLID_ALPHA = 250;
 
 /* ------------------------------------------------------------------ palettes */
 
@@ -118,13 +122,14 @@ export function drawFighter(s, ox, oy, cellW, cellH, pal, pose, opts = {}) {
   const bulk = opts.bulk ?? 1;
   // draw everything facing right; `opts.faceLeft` mirrors the finished cell.
   const facing = pose.dir === 'side' ? 1 : 0;
-  const baseX = Math.round(cellW / 2) + facing * 2 + (opts.cxShift ?? 0);
-  const groundY = cellH - 4;
+  const baseX = ox + Math.round(cellW / 2) + facing * 2 + (opts.cxShift ?? 0);
+  const groundY = oy + cellH - 4;
   const bob = pose.bob ?? 0;
   const lean = pose.lean ?? 0;
   const L = (v) => v * sc;
 
-  const hyp = groundY - L(SK.foot);
+  // 2px of headroom: hair spikes must never clip the cell border, whatever the pose.
+  const hyp = groundY - L(SK.foot) + 2;
   const P = (x, y) => [baseX + L(x), hyp + L(y)];
   const headCX = facing ? 1.2 : 0;
   const headCY = SK.headTop + SK.headR;
@@ -179,9 +184,9 @@ export function drawFighter(s, ox, oy, cellW, cellH, pal, pose, opts = {}) {
   const legB = pose.legB ?? [7, 2];
   const kneeB = limbTo(-2, SK.hip, legB[0], 6.5);
   const footB = limbTo(kneeB[0], kneeB[1], legB[1], 6.5);
-  line(-3, SK.hip, kneeB[0], kneeB[1], 2.5, pal.giDark, 1);
-  line(kneeB[0], kneeB[1], footB[0], footB[1], 2.2, pal.boot, 1);
-  box(footB[0] - 1.6, footB[1] - 0.5, 3.4, 1.8, pal.boot);
+  line(-3, SK.hip, kneeB[0], kneeB[1], 2.3, pal.giDark, 1);
+  line(kneeB[0], kneeB[1], footB[0], footB[1], 2.0, pal.boot, 1);
+  box(footB[0] - 1.4, footB[1] - 0.5, 2.9, 1.7, pal.boot);
 
   // ---- back arm
   const armB = pose.armB ?? [-22, -14];
@@ -212,11 +217,11 @@ export function drawFighter(s, ox, oy, cellW, cellH, pal, pose, opts = {}) {
   const legF = pose.legF ?? [-7, -2];
   const kneeF = limbTo(2, SK.hip, legF[0], 6.5);
   const footF = limbTo(kneeF[0], kneeF[1], legF[1], 6.5);
-  line(3, SK.hip, kneeF[0], kneeF[1], 2.6, pal.gi, 1);
-  line(kneeF[0], kneeF[1], footF[0], footF[1], 2.3, pal.boot, 1);
-  line(0.4, SK.hip + 1, 0.2, SK.foot - 1.5, 0.55, OUTLINE);
-  box(footF[0] - 1.8, footF[1] - 0.6, 3.8, 2.0, pal.boot);
-  box(footF[0] - 1.6, footF[1] - 0.5, 2.4, 0.7, pal.belt);
+  line(3.6, SK.hip, kneeF[0], kneeF[1], 2.4, pal.gi, 1);
+  line(kneeF[0], kneeF[1], footF[0], footF[1], 2.1, pal.boot, 1);
+  line(0.4, SK.hip + 1, 0.2, SK.foot - 1.5, 0.5, OUTLINE);
+  box(footF[0] - 1.6, footF[1] - 0.6, 3.2, 1.9, pal.boot);
+  box(footF[0] - 1.4, footF[1] - 0.5, 2.1, 0.6, pal.belt);
 
   // ---- head
   const hx = headCX + headLX;
@@ -232,32 +237,37 @@ export function drawFighter(s, ox, oy, cellW, cellH, pal, pose, opts = {}) {
     }
   } else {
     // hair: flat cap over the brow, short spikes fanning up and back
-    blob(hx - 0.4, headCY - 2.6, 6.2, 3.6, pal.hair);
-    blob(hx - 0.8, headCY - 4.4, 5.4, 1.8, pal.hair);
+    blob(hx - 0.6, headCY - 3.6, 5.7, 2.6, pal.hair);
+    blob(hx - 0.8, headCY - 5.0, 4.6, 1.4, pal.hair);
     const angs = facing ? [-148, -118, -88, -58] : [-156, -126, -96, -66, -36];
     for (let i = 0; i < angs.length; i++) {
       const a = angs[i];
-      const bx = hx - 0.4 + Math.cos(dir(a)) * 4.4;
-      const by = headCY - 3.0 + Math.sin(dir(a)) * 2.8;
-      const t = limbTo(bx, by, a, 2.8 + 2.0 * (0.5 + 0.5 * Math.sin(i * 1.9)));
+      const bx = hx - 0.6 + Math.cos(dir(a)) * 4.0;
+      const by = headCY - 4.0 + Math.sin(dir(a)) * 2.2;
+      const t = limbTo(bx, by, a, 3.6 + 2.4 * (0.5 + 0.5 * Math.sin(i * 1.9)));
       line(bx, by, t[0], t[1], 1.35, pal.hair);
     }
-    blob(hx - 1.8, headCY - 3.8, 3.0, 1.1, pal.hairHi);
+    blob(hx - 1.8, headCY - 4.8, 2.6, 0.9, pal.hairHi);
 
     // face
     const ex = hx + (facing ? 2.9 : 2.2);
     const ey = headCY - 1.2;
-    box(ex - 1.2, ey, 2.6, 3.0, [250, 250, 255, 240]);
-    box(ex + 0.1, ey + 0.5, 1.6, 2.1, pal.eye);
-    box(ex - 1.6, ey - 1.6, 3.2, 1.1, pal.hair);
+    // Side view: one dark eye. Front view: two. No big white sclera — at 32px wide
+    // it turns the face into a pair of goggles.
+    // A single 2x2 pixel eye reads at this scale; anything bigger looks like
+    // sunglasses. The brow above it is 1px, not 3.
+    const eye = (x) => {
+      box(x, ey, 1.8, 1.8, pal.eye);
+      box(x, ey, 0.7, 0.7, [250, 250, 255, 190]);
+    };
+    eye(ex);
+    box(ex - 0.9, ey - 1.1, 2.2, 0.7, pal.hair);
     if (!facing) {
-      const lx2 = hx - 2.7;
-      box(lx2 - 1.2, ey, 2.6, 3.0, [250, 250, 255, 240]);
-      box(lx2 + 0.1, ey + 0.5, 1.6, 2.1, pal.eye);
-      box(lx2 - 1.6, ey - 1.6, 3.2, 1.1, pal.hair);
+      eye(hx - 3.2);
+      box(hx - 4.1, ey - 1.1, 2.2, 0.7, pal.hair);
     }
-    box(hx + 4.6, ey + 1.6, 1.1, 1.3, pal.skinDark);
-    box(ex - 1.4, ey + 3.8, 2.8, 0.9, [122, 60, 58, 230]);
+    box(hx + 4.3, ey + 1.4, 0.8, 1.0, pal.skinDark); // ear
+    box(ex - 0.4, ey + 3.2, 1.2, 0.5, [122, 60, 58, 190]); // mouth
   }
 
   // ---- front arm (on top)
@@ -270,6 +280,63 @@ export function drawFighter(s, ox, oy, cellW, cellH, pal, pose, opts = {}) {
   blob(h[0], h[1], 2.2, 1.9, pal.skin);
 
   return { hand: P(h[0], h[1]), head: P(hx, headCY), hip: P(0, SK.hip) };
+}
+
+
+/**
+ * Draw a fighter so it is guaranteed to fit its cell.
+ *
+ * Hand-tuning scale/bulk per species is how sprites end up with a hand poking
+ * into the next frame. Instead each pose is drawn into a padded scratch surface,
+ * measured, and then either shifted back inside the cell or — if it is simply
+ * too big — redrawn at a slightly smaller scale. The cell is never cropped.
+ */
+function drawFitted(cell, cellW, cellH, pal, pose, opts = {}, margin = 2) {
+  // margin 2, not 1: the 1px outline is painted OUTSIDE the silhouette and eats
+  // one pixel of whatever space is left.
+  const pad = Math.ceil(cellW * 0.6) + 16;
+  const sw = cellW + pad * 2, sh = cellH + pad * 2;
+  let scale = opts.scale ?? 1;
+  for (let attempt = 0; attempt < 24; attempt++) {
+    const scratch = surface(sw, sh);
+    drawFighter(scratch, pad, pad, cellW, cellH, pal, pose, { ...opts, scale });
+    const b = alphaBBox(scratch);
+    if (!b) return false; // nothing drawn: caller decides
+    const fits = b.w <= cellW - margin * 2 && b.h <= cellH - margin * 2;
+    if (fits) {
+      // centre horizontally on the rig's base column, keep the baseline
+      const dx = Math.round(pad + cellW / 2 - (b.x0 + b.w / 2) + (opts.baseShift ?? 0));
+      const dy = Math.round(pad + cellH - margin - b.y1);
+      // scratch coordinates are already sheet-absolute because drawFighter
+      // honours ox/oy; convert back with the same pad we passed in.
+      for (let y = 0; y < cellH; y++) {
+        for (let x = 0; x < cellW; x++) {
+          const sx = x + pad - dx, sy = y + pad - dy;
+          if (sx < 0 || sy < 0 || sx >= sw || sy >= sh) continue;
+          const i = (sy * sw + sx) * 4;
+          if (scratch.data[i + 3] === 0) continue;
+          cell.px(x, y, [scratch.data[i], scratch.data[i + 1], scratch.data[i + 2], scratch.data[i + 3]]);
+        }
+      }
+      return true;
+    }
+    scale *= 0.9;
+  }
+  return false;
+}
+
+function alphaBBox(s) {
+  let x0 = Infinity, y0 = Infinity, x1 = -1, y1 = -1;
+  for (let y = 0; y < s.h; y++) {
+    for (let x = 0; x < s.w; x++) {
+      if (s.data[(y * s.w + x) * 4 + 3] === 0) continue;
+      if (x < x0) x0 = x;
+      if (y < y0) y0 = y;
+      if (x > x1) x1 = x;
+      if (y > y1) y1 = y;
+    }
+  }
+  return x1 < 0 ? null : { x0, y0, x1, y1, w: x1 - x0 + 1, h: y1 - y0 + 1 };
 }
 
 /* --------------------------------------------------------------------- poses */
@@ -285,12 +352,15 @@ const POSES = {
   walk: [0, 1, 2, 3].map((i) => {
     const k = [0, 1, 0, -1][i];
     return {
-      bob: [1, 0, 1, 0][i],
-      lean: 3,
-      armF: [-k * 12 - 6, -k * 10],
-      armB: [k * 14 + 4, k * 10],
-      legF: [-18 * k - 4, 4 * k],
-      legB: [18 * k + 4, -4 * k],
+      bob: [0.5, 0, 0.5, 0][i],
+      lean: 2,
+      // angles: 0 = straight down, 90 = forward. Arms swing ~±20 deg max so the
+      // hand never leaves the 32px cell, and legs stay inside a 13 deg cone so
+      // the stride never pushes the head into the top border.
+      armF: [-k * 20 - 6, -k * 14],
+      armB: [k * 20 + 4, k * 12],
+      legF: [-k * 13 - 3, k * 4],
+      legB: [k * 13 + 3, -k * 4],
     };
   }),
   fly: [0, 1, 2, 3].map((i) => ({
@@ -362,9 +432,11 @@ function renderSheet(file, cols, rows, cellW, cellH, fn) {
   let cell = 0;
   for (let r = 0; r < rows; r++) {
     for (let c = 0; c < cols; c++) {
-      const mirrored = fn(subSurface(s, c * cellW, r * cellH), 0, 0, cell++, c, r) === 'mirror';
-      if (mirrored) mirrorCell(s, c * cellW, r * cellH, cellW, cellH);
-      outlineCell(s, c * cellW, r * cellH, cellW, cellH, OUTLINE);
+      const cellSurface = subSurface(s, c * cellW, r * cellH, cellW, cellH);
+      const mirrored = fn(cellSurface, 0, 0, cell++, c, r) === 'mirror';
+      if (mirrored) mirrorCell(s, c * cellW, r * cellH, cellW, cellH, s.w);
+      outlineCell(s, c * cellW, r * cellH, cellW, cellH, OUTLINE, SOLID_ALPHA);
+      fillEnclosedHoles(s, c * cellW, r * cellH, cellW, cellH, OUTLINE, SOLID_ALPHA);
     }
   }
   fs.writeFileSync(path.join(OUT, file), encodePNG(s));
@@ -383,7 +455,7 @@ const manifest = { spriteSize: [32, 64], sheets: {} };
       const dirName = HERO_DIRS[Math.floor(c / 4)];
       const frame = c % 4;
       const state = HERO_STATES[r];
-      drawFighter(s, ox, oy, CW, CH, pal, poseFor(state, dirName, frame));
+      drawFitted(s, CW, CH, pal, poseFor(state, dirName, frame));
     });
     manifest.sheets[`hero_${name}`] = {
       file: `hero_${name}.png`, cell: [CW, CH], cols, rows,
@@ -405,7 +477,7 @@ const manifest = { spriteSize: [32, 64], sheets: {} };
       const dirName = FOE_DIRS[Math.floor(c / 4)];
       const frame = c % 4;
       const pose = poseFor(FOE_STATES[r], dirName, frame);
-      drawFighter(s, ox, oy, CW, CH, pal, pose, { bulk, scale: sc });
+      drawFitted(s, CW, CH, pal, pose, { bulk, scale: sc });
       return dirName === 'side' ? 'mirror' : null;
     });
     manifest.sheets[`foe_${name}`] = {
@@ -424,7 +496,7 @@ const manifest = { spriteSize: [32, 64], sheets: {} };
     const dirName = FOE_DIRS[Math.floor(c / 4)];
     const frame = c % 4;
     const pose = poseFor(FOE_STATES[r], dirName, frame);
-    drawFighter(s, ox, oy, CW, CH, FOE.boss, pose, { bulk: 1.15, scale: 1.32 });
+    drawFitted(s, CW, CH, FOE.boss, pose, { bulk: 1.15, scale: 1.32 });
     return dirName === 'side' ? 'mirror' : null;
   });
   manifest.sheets.boss_frostreign = {

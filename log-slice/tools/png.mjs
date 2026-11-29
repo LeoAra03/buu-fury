@@ -104,23 +104,76 @@ export function surface(w, h) {
 }
 
 /** A surface view whose origin is shifted by (ox, oy). Same API as surface(). */
-export function subSurface(s, ox, oy) {
+/**
+ * A view onto a cell of a bigger sheet.
+ *
+ * The view is CLIPPED to (w, h): anything a drawer tries to paint outside the
+ * cell is dropped instead of landing in the neighbouring cell. Without the
+ * clip, a 2px baked shadow at the bottom of one cell quietly writes itself into
+ * the top of the cell below.
+ */
+export function subSurface(s, ox, oy, w = s.w - ox, h = s.h - oy) {
+  // Bounds are checked AFTER rounding, with the same rounding the parent uses.
+  // Checking the raw float first lets 63.6 pass as "inside a 64px cell" and the
+  // parent then rounds it to row 64 — a 1px spill into the next cell.
+  const inCell = (x, y) => {
+    const ix = Math.round(x), iy = Math.round(y);
+    return ix >= 0 && iy >= 0 && ix < w && iy < h ? [ix, iy] : null;
+  };
   return {
-    w: s.w - ox, h: s.h - oy, data: s.data,
-    px: (x, y, c) => s.px(x + ox, y + oy, c),
-    rect: (x, y, w, h, c) => s.rect(x + ox, y + oy, w, h, c),
-    ellipse: (cx, cy, rx, ry, c) => s.ellipse(cx + ox, cy + oy, rx, ry, c),
-    capsule: (x0, y0, x1, y1, r, c) => s.capsule(x0 + ox, y0 + oy, x1 + ox, y1 + oy, r, c),
+    w, h, data: s.data,
+    px: (x, y, c) => {
+      const p = inCell(x, y);
+      if (p) s.px(p[0] + ox, p[1] + oy, c);
+    },
+    rect: (x, y, ww, hh, c) => {
+      for (let j = 0; j < hh; j++) {
+        for (let i = 0; i < ww; i++) {
+          const p = inCell(x + i, y + j);
+          if (p) s.px(p[0] + ox, p[1] + oy, c);
+        }
+      }
+    },
+    ellipse: (cx, cy, rx, ry, c) => {
+      if (rx <= 0 || ry <= 0) return;
+      for (let y = Math.floor(cy - ry); y <= Math.ceil(cy + ry); y++) {
+        const dy = (y + 0.5 - cy) / ry;
+        if (Math.abs(dy) > 1) continue;
+        const dx = rx * Math.sqrt(1 - dy * dy);
+        for (let x = Math.floor(cx - dx); x <= Math.ceil(cx + dx); x++) {
+          const ddx = (x + 0.5 - cx) / rx;
+          if (ddx * ddx + dy * dy > 1) continue;
+          const p = inCell(x, y);
+          if (p) s.px(p[0] + ox, p[1] + oy, c);
+        }
+      }
+    },
+    capsule: (x0, y0, x1, y1, r, c) => {
+      const minx = Math.floor(Math.min(x0, x1) - r - 1), maxx = Math.ceil(Math.max(x0, x1) + r + 1);
+      const miny = Math.floor(Math.min(y0, y1) - r - 1), maxy = Math.ceil(Math.max(y0, y1) + r + 1);
+      const dx = x1 - x0, dy = y1 - y0;
+      const len2 = dx * dx + dy * dy || 1;
+      for (let y = miny; y <= maxy; y++) {
+        for (let x = minx; x <= maxx; x++) {
+          const pxx = x + 0.5 - x0, pyy = y + 0.5 - y0;
+          let t = (pxx * dx + pyy * dy) / len2;
+          t = t < 0 ? 0 : t > 1 ? 1 : t;
+          const ex = pxx - dx * t, ey = pyy - dy * t;
+          if (ex * ex + ey * ey > r * r) continue;
+          const p = inCell(x, y);
+          if (p) s.px(p[0] + ox, p[1] + oy, c);
+        }
+      }
+    },
   };
 }
 
-
 /**
- * Stamp a 1px dark outline around the union silhouette inside a cell.
- * This is how GBA-era sprites read cleanly: one outline around the whole body,
- * not one per limb.
- *  - mask   = pixels with alpha >= threshold (solid body, not glow/aura)
- *  - outline = transparent pixels (alpha 0) touching the mask
+ * Outline the solid part of a cell.
+ *
+ * `w`/`h` is the cell, `s.w` is the sheet stride: do not mix them. Only fully
+ * transparent pixels become outline, so aliased pixels and glow keep their own
+ * colour, and the call is idempotent.
  */
 export function outlineCell(s, ox, oy, w, h, color, threshold = 150) {
   const solid = new Uint8Array(w * h);
@@ -156,18 +209,56 @@ export function outlineCell(s, ox, oy, w, h, color, threshold = 150) {
   }
 }
 
-
-/** Mirror a cell horizontally, in place. */
-export function mirrorCell(s, ox, oy, w, h) {
+/**
+ * Mirror a cell horizontally, in place.
+ *
+ * `w` is the width being mirrored, `stride` the row pitch of the SHEET. They
+ * differ inside a sprite sheet, and confusing them smears rows into each other.
+ */
+export function mirrorCell(s, ox, oy, w, h, stride = w) {
   for (let y = 0; y < h; y++) {
     for (let x = 0; x < Math.floor(w / 2); x++) {
       const ax = ox + x, bx = ox + w - 1 - x, py = oy + y;
-      const ia = (py * s.w + ax) * 4, ib = (py * s.w + bx) * 4;
+      const ia = (py * stride + ax) * 4, ib = (py * stride + bx) * 4;
       for (let k = 0; k < 4; k++) {
         const t = s.data[ia + k];
         s.data[ia + k] = s.data[ib + k];
         s.data[ib + k] = t;
       }
+    }
+  }
+}
+
+/**
+ * Fill transparent regions fully enclosed by the silhouette.
+ *
+ * A 1px gap between an arm and a torso is not a design decision, it is a hole
+ * the background shows through, and it reads as a rendering bug on screen. This
+ * floods from the cell border and paints whatever the flood cannot reach.
+ */
+export function fillEnclosedHoles(s, ox, oy, w, h, color, threshold = 250) {
+  const open = new Uint8Array(w * h);
+  const stack = [];
+  const push = (x, y) => {
+    if (x < 0 || y < 0 || x >= w || y >= h) return;
+    const i = y * w + x;
+    if (open[i]) return;
+    if (s.data[((oy + y) * s.w + ox + x) * 4 + 3] >= threshold) return;
+    open[i] = 1;
+    stack.push(x, y);
+  };
+  for (let x = 0; x < w; x++) { push(x, 0); push(x, h - 1); }
+  for (let y = 0; y < h; y++) { push(0, y); push(w - 1, y); }
+  while (stack.length) {
+    const y = stack.pop(), x = stack.pop();
+    push(x + 1, y); push(x - 1, y); push(x, y + 1); push(x, y - 1);
+  }
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      if (open[y * w + x]) continue;
+      const i = ((oy + y) * s.w + ox + x) * 4;
+      if (s.data[i + 3] >= threshold) continue;
+      s.data[i] = color[0]; s.data[i + 1] = color[1]; s.data[i + 2] = color[2]; s.data[i + 3] = 255;
     }
   }
 }

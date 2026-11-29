@@ -21,11 +21,24 @@ stats automáticos al estilo LOG2, diálogos que congelan el tiempo.
 cd log-slice
 npm install
 npm run dev        # http://localhost:5173
-npm test           # 14 casos headless
+npm run verify     # arte + legal + tests + build (lo que debe pasar antes de un PR)
+npm test           # 23 casos headless
 npm run smoke      # renderiza y guarda docs/screenshots/ (headless)
 npm run build      # dist/ estático
 npm run assets     # regenera todo el arte desde código
+npm run art:check  # puerta de calidad del arte (ver docs/ART_CONTRACT.md)
+npm run legal      # rechaza ROMs, saves y rips en el árbol
 ```
+
+## Calidad
+
+El arte no se revisa "a ojo": `npm run art:check` recorre las 400 celdas de sprite y falla el
+build si una pierde el contacto con el suelo, toca el borde de la celda, tiene un miembro flotando,
+deja ver el fondo a través del cuerpo o rompe la paleta. Las reglas están en
+[`docs/ART_CONTRACT.md`](docs/ART_CONTRACT.md).
+
+Qué falta para un juego completo (y qué depende de ti) está en
+[`docs/GAME_4_SCOPE.md`](docs/GAME_4_SCOPE.md).
 
 ## Controles
 
