@@ -75,6 +75,38 @@ Los offsets de tabla **sí** coinciden (por eso el escáner los encontró donde 
 un dump de otra revisión puede diferir en los gráficos comprimidos. Por eso el pipeline
 **deriva** los offsets con `romscan` en vez de hardcodearlos.
 
+## Descompresión: resuelto y verificado
+
+El formato de compresión del motor está implementado por la comunidad en
+`buusfury-disasm/tools/webfoot/webfoot_lz.py` (MPL-2.0). Se vendorizó sin cambios en
+`vendor/` y se envuelve desde `tools/decompress.mjs`.
+
+Sobre el dump real:
+
+| Métrica | Resultado |
+|---|---|
+| Contenedores válidos | **24 285** en 8 MiB |
+| Tamaños más comunes | 2048 (×4153), 1024 (×3435), 512 (×2916), 4096 (×1105) |
+| Modo estricto (marcador de fin) | >100 contenedores validan completos |
+| Imagen de licencia `0x55620` | 240×160, 38400 bytes, 2980 comprimidos |
+
+La prueba visual está en `docs/boot/decompressed-intro.png`: es el texto legal del
+juego (BIRD STUDIO / SHUEISHA / TOEI ANIMATION), descomprimido y renderizado con la
+paleta `0x05652E`. Una imagen de texto que se lee perfecta es la mejor confirmación
+posible de que el descompresor y la paleta están alineados.
+
+Reproducir:
+
+```bash
+npm run decompress                       # lista contenedores
+node tools/decompress.mjs image roms/buusfury.gba 0x55620 0x05652e
+```
+
+Lo que falta de esta capa: **recomprimir** (`webfoot_lz.pack`) para escribir gráficos
+modificados de vuelta, y el ensamblado de las definiciones OAM (`0x006B6BD8` → piezas).
+El decodificador es la mitad fácil; el compresor tiene que producir streams byte-válidos
+que el motor acepte, y eso se prueba con round-trip sobre contenedores conocidos.
+
 ## Lo que hay que seguir verificando (no está en este repo)
 
 - **Formato de compresión `webfoot_lz`**: el studio de Iro007 lo implementa en Python. Antes de

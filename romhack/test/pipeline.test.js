@@ -178,3 +178,20 @@ test('paleta por cercanía: nunca usa el índice 0 (transparente)', async () => 
   const black = mapPaletteToRomNearest([[3, 3, 3, 255]], romPal, 40);
   assert.equal(black.map.get((3 << 16) | (3 << 8) | 3), 1, 'el negro debe caer en idx 1, no en el 0');
 });
+
+test('el validador acepta una revisión no canónica pero lo dice en voz alta', async () => {
+  const { validateRom, ACCEPTED_REVISIONS } = await import('../tools/rom.mjs');
+  const rom = syntheticCart();
+  // fingimos que esta es una revisión aceptada
+  const { createHash } = await import('node:crypto');
+  const sha1 = createHash('sha1').update(rom).digest('hex');
+  const saved = ACCEPTED_REVISIONS.length;
+  ACCEPTED_REVISIONS.push({ sha1, label: 'test', notes: 'tubería de test' });
+  try {
+    const res = validateRom(rom);
+    assert.equal(res.ok, true, res.errors.join('; '));
+    assert.ok(res.warnings.some((w) => w.includes('no canónica')));
+  } finally {
+    ACCEPTED_REVISIONS.length = saved;
+  }
+});

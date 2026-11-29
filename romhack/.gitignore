@@ -13,3 +13,5 @@ docs/boot/*.png
 !docs/boot/.gitkeep
 # parches generados: se versionan a mano cuando son un release
 build/
+__pycache__/
+*.pyc
