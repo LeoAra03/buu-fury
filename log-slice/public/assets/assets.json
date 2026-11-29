@@ -1,0 +1,390 @@
+{
+  "spriteSize": [
+    32,
+    64
+  ],
+  "sheets": {
+    "hero_goku": {
+      "file": "hero_goku.png",
+      "cell": [
+        32,
+        64
+      ],
+      "cols": 12,
+      "rows": 10,
+      "states": [
+        "stand",
+        "walk",
+        "fly",
+        "dash",
+        "attack1",
+        "attack2",
+        "attack3",
+        "hurt",
+        "charge",
+        "ko"
+      ],
+      "dirs": [
+        "side",
+        "front",
+        "back"
+      ],
+      "frames": 4
+    },
+    "hero_piccolo": {
+      "file": "hero_piccolo.png",
+      "cell": [
+        32,
+        64
+      ],
+      "cols": 12,
+      "rows": 10,
+      "states": [
+        "stand",
+        "walk",
+        "fly",
+        "dash",
+        "attack1",
+        "attack2",
+        "attack3",
+        "hurt",
+        "charge",
+        "ko"
+      ],
+      "dirs": [
+        "side",
+        "front",
+        "back"
+      ],
+      "frames": 4
+    },
+    "foe_grunt": {
+      "file": "foe_grunt.png",
+      "cell": [
+        32,
+        64
+      ],
+      "cols": 8,
+      "rows": 5,
+      "states": [
+        "stand",
+        "walk",
+        "attack1",
+        "hurt",
+        "ko"
+      ],
+      "dirs": [
+        "side",
+        "front"
+      ],
+      "frames": 4
+    },
+    "foe_rusher": {
+      "file": "foe_rusher.png",
+      "cell": [
+        32,
+        64
+      ],
+      "cols": 8,
+      "rows": 5,
+      "states": [
+        "stand",
+        "walk",
+        "attack1",
+        "hurt",
+        "ko"
+      ],
+      "dirs": [
+        "side",
+        "front"
+      ],
+      "frames": 4
+    },
+    "foe_brute": {
+      "file": "foe_brute.png",
+      "cell": [
+        32,
+        64
+      ],
+      "cols": 8,
+      "rows": 5,
+      "states": [
+        "stand",
+        "walk",
+        "attack1",
+        "hurt",
+        "ko"
+      ],
+      "dirs": [
+        "side",
+        "front"
+      ],
+      "frames": 4
+    },
+    "boss_frostreign": {
+      "file": "boss_frostreign.png",
+      "cell": [
+        48,
+        80
+      ],
+      "cols": 8,
+      "rows": 5,
+      "states": [
+        "stand",
+        "walk",
+        "attack1",
+        "hurt",
+        "ko"
+      ],
+      "dirs": [
+        "side",
+        "front"
+      ],
+      "frames": 4
+    }
+  },
+  "tiles": {
+    "file": "tiles.png",
+    "cell": [
+      16,
+      16
+    ],
+    "cols": 8,
+    "rows": 2,
+    "index": {
+      "grass": {
+        "i": 0,
+        "solid": false
+      },
+      "grass_tall": {
+        "i": 1,
+        "solid": false
+      },
+      "path": {
+        "i": 2,
+        "solid": false
+      },
+      "sand": {
+        "i": 3,
+        "solid": false
+      },
+      "stone": {
+        "i": 4,
+        "solid": false
+      },
+      "water": {
+        "i": 5,
+        "solid": true
+      },
+      "water_a": {
+        "i": 6,
+        "solid": true
+      },
+      "water_b": {
+        "i": 7,
+        "solid": true
+      },
+      "rock": {
+        "i": 8,
+        "solid": true
+      },
+      "tree": {
+        "i": 9,
+        "solid": true
+      },
+      "wall": {
+        "i": 10,
+        "solid": true
+      },
+      "roof": {
+        "i": 11,
+        "solid": true
+      },
+      "window": {
+        "i": 12,
+        "solid": true
+      },
+      "flower": {
+        "i": 13,
+        "solid": false
+      },
+      "pad": {
+        "i": 14,
+        "solid": false
+      },
+      "lava": {
+        "i": 15,
+        "solid": true
+      }
+    }
+  },
+  "fx": {
+    "file": "fx.png",
+    "index": {
+      "kiblast": {
+        "x": 0,
+        "y": 0,
+        "w": 16,
+        "h": 16,
+        "frames": 4
+      },
+      "explosion": {
+        "x": 72,
+        "y": 0,
+        "w": 32,
+        "h": 32,
+        "frames": 6
+      },
+      "hitspark": {
+        "x": 272,
+        "y": 0,
+        "w": 16,
+        "h": 16,
+        "frames": 4
+      },
+      "aura": {
+        "x": 344,
+        "y": 0,
+        "w": 32,
+        "h": 64,
+        "frames": 4
+      },
+      "dust": {
+        "x": 480,
+        "y": 0,
+        "w": 16,
+        "h": 16,
+        "frames": 4
+      },
+      "heal": {
+        "x": 552,
+        "y": 0,
+        "w": 32,
+        "h": 32,
+        "frames": 6
+      }
+    }
+  },
+  "ui": {
+    "file": "ui.png",
+    "panels": {
+      "panel": [
+        0,
+        0,
+        16,
+        16
+      ],
+      "dim": [
+        20,
+        0,
+        16,
+        16
+      ],
+      "light": [
+        40,
+        0,
+        16,
+        16
+      ],
+      "danger": [
+        60,
+        0,
+        16,
+        16
+      ]
+    },
+    "corner": 6,
+    "bars": {
+      "hp": [
+        0,
+        24
+      ],
+      "ki": [
+        0,
+        38
+      ],
+      "xp": [
+        0,
+        52
+      ],
+      "neutral": [
+        0,
+        66
+      ],
+      "size": [
+        64,
+        10
+      ]
+    },
+    "arrow": [
+      72,
+      24,
+      6,
+      10
+    ],
+    "portrait": [
+      84,
+      24,
+      40,
+      40
+    ],
+    "caret": [
+      128,
+      24,
+      6,
+      7
+    ],
+    "icons": {
+      "hp": [
+        4,
+        84,
+        14,
+        14
+      ],
+      "ki": [
+        22,
+        84,
+        14,
+        14
+      ],
+      "atk": [
+        40,
+        84,
+        14,
+        14
+      ],
+      "def": [
+        58,
+        84,
+        14,
+        14
+      ],
+      "spd": [
+        76,
+        84,
+        14,
+        14
+      ],
+      "senzu": [
+        94,
+        84,
+        14,
+        14
+      ]
+    }
+  },
+  "font": {
+    "file": "font.png",
+    "charW": 8,
+    "charH": 8,
+    "cols": 16,
+    "first": 32,
+    "count": 96,
+    "glyph": [
+      5,
+      7
+    ],
+    "advance": 6,
+    "lineHeight": 9
+  }
+}

@@ -1,0 +1,7 @@
+node_modules/
+dist/
+.DS_Store
+
+# Rips locales de la comunidad (sprites/sonido con copyright de Toei/Webfoot).
+# Nunca se commitean: ver CREDITS.md.
+public/assets/local/

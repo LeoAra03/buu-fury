@@ -1,0 +1,25 @@
+{
+  "name": "log-slice",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Vertical slice de un Legacy of Goku-like construido sobre las convenciones documentadas por la comunidad",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 0.0.0.0",
+    "build": "vite build",
+    "preview": "vite preview --host 0.0.0.0",
+    "test": "node --test test/*.test.js",
+    "assets": "node tools/assets.mjs",
+    "knowledge": "node tools/knowledge.mjs",
+    "smoke": "node tools/smoke.mjs",
+    "art:check": "node tools/artcheck.mjs",
+    "verify": "npm run art:check && npm run legal && npm test && npm run build",
+    "legal": "node tools/legalcheck.mjs"
+  },
+  "devDependencies": {
+    "vite": "^5.4.11"
+  },
+  "optionalDependencies": {
+    "@napi-rs/canvas": "^0.1.65"
+  }
+}

@@ -1,0 +1,27 @@
+{
+  "name": "log4-romhack",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Pipeline de hackrom para un LOG4 sobre Buu's Fury (USA): valida la ROM, convierte sprites, aplica parches y verifica que arranque",
+  "type": "module",
+  "scripts": {
+    "rom": "node tools/rom.mjs",
+    "boot": "node tools/bootcheck.mjs",
+    "patch:apply": "node tools/bps.mjs apply",
+    "patch:create": "node tools/bps.mjs create",
+    "sprite": "node tools/sprite-convert.mjs",
+    "test": "node --test test/*.test.js",
+    "scan": "node tools/romscan.mjs",
+    "verify": "node tools/rom.mjs roms/buusfury.gba && npm test",
+    "decompress": "node tools/decompress.mjs scan",
+    "mrsatan": "node tools/mrsatan.mjs",
+    "vm": "node tools/script-vm.mjs",
+    "play": "node tools/playthrough.mjs"
+  },
+  "dependencies": {
+    "@wasm-gaming/mgba-wasm": "^0.3.1"
+  },
+  "optionalDependencies": {
+    "@napi-rs/canvas": "^0.1.65"
+  }
+}
