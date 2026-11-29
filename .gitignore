@@ -1,0 +1,7 @@
+
+# ROMs: nunca en el repo (ver romhack/README.md)
+roms/
+*.gba
+*.gbc
+*.sav
+*.srm

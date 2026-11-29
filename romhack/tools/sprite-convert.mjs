@@ -9,7 +9,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import {
-  decodePNG, decodePalette, mapPaletteToRom, indicesToTiles, tilesToIndices, assembleOAM, blitIndices,
+  decodePNG, decodePalette, mapPaletteToRom, mapPaletteToRomNearest, indicesToTiles, tilesToIndices, assembleOAM, blitIndices,
 } from './tiles.mjs';
 import { findRom } from './rom.mjs';
 
@@ -87,7 +87,11 @@ export function cellToOAM(cell, romTiles, { pivotX = 16, pivotY = 63 } = {}) {
 
 /* ------------------------------------------------------------------ palette */
 
-export function loadRomPalette(romPath, { offset = 0x05652c } = {}) {
+// 0x05652E, no 0x05652C: el byte de menos apunta al último color de la paleta
+// anterior y corre todos los índices uno. Verificado con romscan sobre un dump real.
+export const SPRITE_PAL_OFFSET = 0x05652e;
+
+export function loadRomPalette(romPath, { offset = SPRITE_PAL_OFFSET } = {}) {
   const fd = fs.openSync(romPath, 'r');
   const buf = Buffer.alloc(512);
   fs.readSync(fd, buf, 0, 512, offset);
@@ -99,10 +103,15 @@ export function loadRomPalette(romPath, { offset = 0x05652c } = {}) {
  * Reindexa la imagen a la paleta del ROM.
  * Devuelve { indices, used, missing, remap }.
  */
-export function reindexToRom(img, romPalette) {
-  const { map, missing } = mapPaletteToRom(img.palette, romPalette);
+export function reindexToRom(img, romPalette, { maxDistance = 0 } = {}) {
+  // maxDistance 0 = igualdad exacta (lo estricto). Cualquier valor > 0 acepta el
+  // color más cercano y devuelve la lista de reemplazos para revisar.
+  const res = maxDistance > 0
+    ? mapPaletteToRomNearest(img.palette, romPalette, maxDistance)
+    : mapPaletteToRom(img.palette, romPalette);
+  const { map, missing } = res;
   if (missing.length) {
-    return { indices: null, used: 0, missing, remap: map };
+    return { indices: null, used: 0, missing, remap: map, replacements: res.used ?? [] };
   }
   const remap = new Uint8Array(256);
   img.palette.forEach(([r, g, b, a], i) => {
@@ -113,7 +122,7 @@ export function reindexToRom(img, romPalette) {
   for (let i = 0; i < indices.length; i++) indices[i] = remap[img.indices[i]];
   const used = new Set();
   for (const v of indices) if (v) used.add(v);
-  return { indices, used: used.size, missing: [], remap };
+  return { indices, used: used.size, missing: [], remap, replacements: res.used ?? [] };
 }
 
 /* --------------------------------------------------------------- container */
@@ -140,10 +149,11 @@ export function buildContainer(cells, { cellW, cellH, romSha1 }) {
 
 /* ---------------------------------------------------------------------- cli */
 
-function fail(msg, extra = []) {
+function fail(msg, extra = [], hints = []) {
   console.error('error   ' + msg);
   for (const line of extra.slice(0, 20)) console.error('        ' + line);
   if (extra.length > 20) console.error(`        …y ${extra.length - 20} más`);
+  for (const h of hints) console.error('        ' + h);
   process.exit(1);
 }
 
@@ -168,7 +178,7 @@ function main(argv) {
   const romPath = args.rom ? path.resolve(String(args.rom)) : findRom(process.cwd());
   let romPalette = null;
   if (romPath && fs.existsSync(romPath)) {
-    romPalette = loadRomPalette(romPath, { offset: Number(args['palette-offset'] ?? '0x05652c') });
+    romPalette = loadRomPalette(romPath, { offset: Number(args['palette-offset'] ?? SPRITE_PAL_OFFSET) });
   } else if (!args['no-rom']) {
     fail('sin ROM no hay paleta real. Pasa --rom=<ruta> o --no-rom para emitir solo los índices del PNG.',
       ['La paleta del juego vive en 0x05652C; sin ella no se puede garantizar que el sprite se vea bien.']);
@@ -184,10 +194,19 @@ function main(argv) {
   let indices = img.indices;
   let usedColors = img.palette.length;
   if (romPalette) {
-    const res = reindexToRom(img, romPalette);
+    const maxDistance = Number(args['max-distance'] ?? 0);
+    const res = reindexToRom(img, romPalette, { maxDistance });
     if (res.missing.length) {
-      fail(`${res.missing.length} colores no existen en la paleta del ROM (0x05652C)`,
-        res.missing.map(([r, g, b]) => `rgb(${r}, ${g}, ${b})`));
+      fail(`${res.missing.length} colores no existen en la paleta del ROM`,
+        res.missing.map((m) => (m.color
+          ? `rgb(${m.color.join(',')}) — más cercano rgb(${m.nearest?.join(',')}) a distancia ${m.distance}`
+          : `rgb(${m.join(',')})`)),
+        ['Sube --max-distance para aceptar el más cercano, o corrige la paleta del sprite.']);
+    }
+    if (res.replacements.length) {
+      const worst = res.replacements.reduce((a, b) => (b.distance > a.distance ? b : a));
+      console.log(`aviso   ${res.replacements.length} colores remapeados por cercanía (max-distance=${maxDistance})`);
+      console.log(`        peor caso: rgb(${worst.from.join(',')}) -> idx ${worst.to} rgb(${worst.color.join(',')}) dist ${worst.distance}`);
     }
     indices = res.indices;
     usedColors = res.used;

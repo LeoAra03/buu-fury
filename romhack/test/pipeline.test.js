@@ -138,3 +138,43 @@ test('OAM: ensambla piezas 8x8 con flip y descarta el índice 0', () => {
   assert.equal(indices[0], 7, 'la fila pintada debe quedar arriba tras vflip');
   assert.equal(indices[15 * 16 + 15], 0, 'el resto queda transparente');
 });
+
+test('romscan: encuentra paletas y tablas de punteros en un cartucho sintético', async () => {
+  const { findPalettes, findPointerTables } = await import('../tools/romscan.mjs');
+  const rom = syntheticCart();
+  // paleta válida: idx0 negro, idx1 blanco, idx2 rojo
+  const palOff = 0x2000;
+  rom.writeUInt16LE(0x0000, palOff);
+  rom.writeUInt16LE(0x7fff, palOff + 2);
+  rom.writeUInt16LE(0x001f, palOff + 4);
+  for (let i = 3; i < 256; i++) rom.writeUInt16LE((i * 37) & 0x7fff, palOff + i * 2);
+  const pals = findPalettes(rom, { limit: 3 });
+  assert.ok(pals.some((p) => Math.abs(p.offset - palOff) < 8), 'debe encontrar la paleta sembrada');
+
+  // tabla de 64 punteros válidos a 0x08100000 + i*64
+  const tabOff = 0x4000;
+  for (let i = 0; i < 64; i++) rom.writeUInt32LE(0x08100000 + i * 64, tabOff + i * 4);
+  const tables = findPointerTables(rom, { minRun: 50, limit: 5 });
+  assert.ok(tables.some((t) => t.offset === tabOff && t.count === 64), JSON.stringify(tables));
+});
+
+test('paleta por cercanía: acepta con umbral y reporta la distancia real', async () => {
+  const { mapPaletteToRomNearest } = await import('../tools/tiles.mjs');
+  const romPal = [[0, 0, 0, 255], [255, 255, 255, 255], [200, 0, 0, 255]];
+  const src = [[205, 5, 5, 255]]; // casi el rojo del ROM
+  const ok = mapPaletteToRomNearest(src, romPal, 40);
+  assert.equal(ok.missing.length, 0);
+  assert.equal(ok.map.get((205 << 16) | (5 << 8) | 5), 2);
+  assert.equal(ok.used[0].distance, 15); // |205-200| + 5 + 5
+
+  const strict = mapPaletteToRomNearest(src, romPal, 5);
+  assert.equal(strict.missing.length, 1, 'con umbral corto no debe aceptar');
+  assert.equal(strict.missing[0].distance, 15);
+});
+
+test('paleta por cercanía: nunca usa el índice 0 (transparente)', async () => {
+  const { mapPaletteToRomNearest } = await import('../tools/tiles.mjs');
+  const romPal = [[0, 0, 0, 255], [10, 10, 10, 255]];
+  const black = mapPaletteToRomNearest([[3, 3, 3, 255]], romPal, 40);
+  assert.equal(black.map.get((3 << 16) | (3 << 8) | 3), 1, 'el negro debe caer en idx 1, no en el 0');
+});

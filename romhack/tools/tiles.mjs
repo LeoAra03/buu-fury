@@ -127,6 +127,39 @@ export function decodePalette(bytes, indexZeroIsTransparent = true) {
  * nuevos es exactamente lo que produce "graphical errors" según la doc del
  * Sprite Swapper, y no lo vamos a hacer en silencio.
  */
+/** Distancia Manhattan entre dos colores RGB. */
+const dist = (a, b) => Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]) + Math.abs(a[2] - b[2]);
+
+/**
+ * Mapea una paleta a la del ROM por cercanía, con un umbral EXPLÍCITO.
+ *
+ * Igualdad exacta es lo ideal, pero un sprite dibujado a mano casi nunca cae justo
+ * en los 15 bits del cartucho. Aceptar el color más cercano sin decirlo es cómo
+ * aparecen los sprites "casi bien"; aceptarlo con un umbral y un reporte de la
+ * distancia real es una decisión que se puede revisar.
+ */
+export function mapPaletteToRomNearest(srcPalette, romPalette, maxDistance = 40) {
+  const map = new Map();
+  const missing = [];
+  const used = [];
+  for (const [r, g, b, a] of srcPalette) {
+    if (a === 0) { map.set('transparent', 0); continue; }
+    let best = { d: Infinity, i: 0, c: null };
+    romPalette.forEach((c, i) => {
+      if (i === 0) return; // el índice 0 es transparente en GBA
+      const d = dist(c, [r, g, b]);
+      if (d < best.d) best = { d, i, c };
+    });
+    if (best.d > maxDistance) {
+      missing.push({ color: [r, g, b], nearest: best.c?.slice(0, 3), distance: best.d });
+      continue;
+    }
+    map.set((r << 16) | (g << 8) | b, best.i);
+    used.push({ from: [r, g, b], to: best.i, color: best.c.slice(0, 3), distance: best.d });
+  }
+  return { map, missing, used };
+}
+
 export function mapPaletteToRom(srcPalette, romPalette) {
   const lookup = new Map();
   romPalette.forEach(([r, g, b], i) => {

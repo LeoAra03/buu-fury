@@ -10,7 +10,9 @@
     "patch:apply": "node tools/bps.mjs apply",
     "patch:create": "node tools/bps.mjs create",
     "sprite": "node tools/sprite-convert.mjs",
-    "test": "node --test test/*.test.js"
+    "test": "node --test test/*.test.js",
+    "scan": "node tools/romscan.mjs",
+    "verify": "npm test && node tools/rom.mjs roms/buusfury.gba"
   },
   "dependencies": {
     "@wasm-gaming/mgba-wasm": "^0.3.1"

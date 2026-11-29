@@ -43,6 +43,38 @@ las decisiones de pipeline:
    ignorados), corregidos en `log-slice/` con tests. La lección para el hack es la misma:
    el problema no era el estilo, era el pipeline sin verificación.
 
+## Verificado contra una ROM real (2026-11-29)
+
+Se corrió `npm run rom` y `npm run scan` sobre un dump USA de 8 MiB. Resultados que
+**confirman** los offsets documentados por la comunidad:
+
+| Offset | Qué es | Cómo se confirmó |
+|---|---|---|
+| `0x006B6BD8` | tabla de punteros de definiciones de sprite | el escáner encontró 298 punteros consecutivos (297 sprites + fin) |
+| `0x00179764` | tabla de 187 bancos de tiles | run de exactamente 187 punteros válidos |
+| `0x0079B704` | pool de eventos | run de 522 punteros |
+| `0x05652C` | paleta `sprite.pal` | paleta de 256 entradas, blanco en idx 1, negro en idx 0 |
+| `0x05632C` | paleta `bg.pal` | ídem, con otra rampa |
+
+Ojo con el detalle del byte: `0x05652C` apunta al **último** color de la paleta anterior; la
+paleta real empieza en `0x05652E` (índice 0 = negro, índice 1 = blanco). El byte de más hace
+que todo quede corrido un índice, que es exactamente el tipo de error que produce sprites con
+los colores "casi" bien. Ver `tools/romscan.mjs`.
+
+### Revisión de la ROM, no solo el nombre
+
+El dump disponible para estas pruebas arranca bien en mGBA (858 frames, título limpio, 163
+colores) pero **no** es la revisión que esperan las herramientas de la comunidad:
+
+| | SHA-1 | SHA-256 |
+|---|---|---|
+| Dump de pruebas | `e65738e9d67688309f09811a54f495523ec9aada` | `15df2fbbe0…` |
+| Esperado por `generate_assets.py` | — | `940ad5f01db4…` |
+
+Los offsets de tabla **sí** coinciden (por eso el escáner los encontró donde dice la doc), pero
+un dump de otra revisión puede diferir en los gráficos comprimidos. Por eso el pipeline
+**deriva** los offsets con `romscan` en vez de hardcodearlos.
+
 ## Lo que hay que seguir verificando (no está en este repo)
 
 - **Formato de compresión `webfoot_lz`**: el studio de Iro007 lo implementa en Python. Antes de
