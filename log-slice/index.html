@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+<title>Legacy of Goku — Vertical Slice</title>
+<link rel="stylesheet" href="./src/style.css" />
+</head>
+<body>
+<main id="app">
+  <div id="stage">
+    <canvas id="screen" width="240" height="160" aria-label="Game screen"></canvas>
+    <div id="boot" class="veil">
+      <div class="boot-title">LEGACY OF GOKU</div>
+      <div class="boot-sub">VERTICAL SLICE — PEPPER VALLEY</div>
+      <div class="boot-load">LOADING ASSETS…</div>
+    </div>
+  </div>
+
+  <div id="pad" aria-hidden="true">
+    <div class="dpad">
+      <button data-action="up" class="k up">▲</button>
+      <button data-action="left" class="k left">◀</button>
+      <button data-action="right" class="k right">▶</button>
+      <button data-action="down" class="k down">▼</button>
+    </div>
+    <div class="ab">
+      <button data-action="charge" class="k small">CH</button>
+      <button data-action="ki" class="k">KI</button>
+      <button data-action="attack" class="k">J</button>
+      <button data-action="dash" class="k small">DS</button>
+      <button data-action="interact" class="k small">SV</button>
+    </div>
+  </div>
+
+  <footer id="hudhelp">
+    <span><b>MOVE</b> WASD / ARROWS</span>
+    <span><b>ATTACK</b> J</span>
+    <span><b>KI BLAST</b> K</span>
+    <span><b>CHARGE</b> L</span>
+    <span><b>DASH</b> SHIFT</span>
+    <span><b>SAVE</b> E</span>
+    <span><b>PAUSE</b> ESC</span>
+  </footer>
+</main>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
