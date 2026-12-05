@@ -16,7 +16,8 @@
     "decompress": "node tools/decompress.mjs scan",
     "mrsatan": "node tools/mrsatan.mjs",
     "vm": "node tools/script-vm.mjs",
-    "play": "node tools/playthrough.mjs"
+    "play": "node tools/playthrough.mjs",
+    "mods": "node tools/modpack.mjs"
   },
   "dependencies": {
     "@wasm-gaming/mgba-wasm": "^0.3.1"
