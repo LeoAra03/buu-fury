@@ -67,7 +67,7 @@ RAM en vivo:
 
 | offset | campo | valor observado |
 |---|---|---|
-| `+0x00` | función de actor | `0x0800A223` |
+| `+0x00` | **desconocido** (hipótesis: función de actor) | `0x0800A223` |
 | `+0x04` | `(actor_id<<16) \| 0x0032` | `0x00030032` |
 | `+0x08` | fábrica `0x08017DA3` | constante |
 | `+0x0C` | `(sprite_id<<16) \| 2` | `0x00020002` |
@@ -76,6 +76,12 @@ RAM en vivo:
 | `+0x18` | parámetro por NPC | `0xA1`, `0x28`, `0x87` |
 | `+0x1C` | `1` | |
 | `+0x20` | **la propia dirección del registro** | `0x08074CC0` |
+
+> **Advertencia de método (adenda 1).** Los 36 B son la extensión de la instancia;
+> el paso entre hermanos que usa el disasm (`0x1C`) **no** es el tamaño. Los campos
+> `event`/`dialogue`/`path` de la wiki son **hipótesis de posición** hasta que un
+> diff de RAM las confirme. Todo lo medido en el dump `e65738e9` se etiqueta
+> `E657` y no se usa sobre el maestro sin confirmación.
 
 El auto-puntero de `+0x20` se cumple en los tres registros, y es lo que permitió
 confirmar que el registro mide 36 bytes y que el arreglo del mapa termina ahí.

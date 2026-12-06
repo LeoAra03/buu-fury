@@ -5,3 +5,9 @@ roms/
 *.gbc
 *.sav
 *.srm
+
+# repos de referencia (no se publican)
+ref/
+
+# saves de partida: contienen datos del juego
+romhack/saves/
