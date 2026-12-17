@@ -1,0 +1,9 @@
+{
+  "_comment": "Plantilla log4-script/v1. El texto se guarda como UTF-16LE con terminador; text-insert.mjs falla si no cabe en el hueco.",
+  "schema": "log4-script/v1",
+  "id": "",
+  "zone": "",
+  "trigger": { "type": "", "event": "" },
+  "lines": [],
+  "calls": []
+}

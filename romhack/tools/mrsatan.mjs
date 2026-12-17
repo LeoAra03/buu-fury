@@ -18,17 +18,18 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
+import { resolve } from './offsets.mjs';
 
 const ROM_BASE = 0x08000000;
 
 /** ROM del usuario sobre la que se derivó todo esto. */
 export const BASE_SHA1 = 'e65738e9d67688309f09811a54f495523ec9aada';
 
-/** Hueco de 1840 bytes en cero: 0x075c509..0x075cc39. */
-export const SCRATCH = 0x075c509;
+/** Hueco de 1840 bytes en cero: 0x075c509..0x075cc39. Derivado de un dump real. */
+export const SCRATCH = resolve('mrsatan.scratch');
 
 /** Arreglo de entidades del primer mapa: 0x074350 = [0x074330, 0x074318, 0x074338, ...]. */
-export const ENTITY_ARRAY = 0x074350;
+export const ENTITY_ARRAY = resolve('mrsatan.entityArray');
 
 /** Opcodes de la VM, tal como los despacha la tabla de 0x080554C0. */
 export const OP = { push8: 0x00, pushvar: 0x01, callA: 0x02, end: 0x11 };

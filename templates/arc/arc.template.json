@@ -1,0 +1,11 @@
+{
+  "_comment": "Plantilla log4-arc/v1. Rellena title, code, zones, enemies, scripts y acceptance. Elimina _comment al commitear.",
+  "schema": "log4-arc/v1",
+  "id": "",
+  "title": "",
+  "code": "",
+  "zones": [],
+  "enemies": [],
+  "scripts": [],
+  "acceptance": []
+}

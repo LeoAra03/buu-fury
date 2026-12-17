@@ -1,0 +1,217 @@
+{
+  "schema": "log4-offsets/v1",
+  "base": {
+    "sha1": "f1c4b07554d2a3b1ad2f325307051e775ce68087",
+    "size": 8388608,
+    "code": "BG3E"
+  },
+  "banks": [
+    {
+      "id": "bank.09000000",
+      "addr": "0x09000000",
+      "usable": null,
+      "provenance": {
+        "method": "pending",
+        "confidence": "unknown",
+        "note": "Candidato de expansión; se evalúa con el canario antes de escribir contenido."
+      }
+    },
+    {
+      "id": "bank.09800000",
+      "addr": "0x09800000",
+      "usable": null,
+      "provenance": {
+        "method": "pending",
+        "confidence": "unknown",
+        "note": "Candidato de expansión; se evalúa con el canario antes de escribir contenido."
+      }
+    },
+    {
+      "id": "bank.09F00000",
+      "addr": "0x09F00000",
+      "usable": null,
+      "provenance": {
+        "method": "pending",
+        "confidence": "unknown",
+        "note": "Candidato de expansión; se evalúa con el canario antes de escribir contenido."
+      }
+    }
+  ],
+  "entries": [
+    {
+      "id": "sprite.defs",
+      "addr": "0x006B6BD8",
+      "kind": "table",
+      "count": 298,
+      "stride": 4,
+      "provenance": {
+        "method": "romscan",
+        "tool": "tools/romscan.mjs",
+        "date": "2026-11-29",
+        "confidence": "verified",
+        "evidence": "romhack/docs/ECOSYSTEM.md"
+      }
+    },
+    {
+      "id": "tiles.banks",
+      "addr": "0x00179764",
+      "kind": "table",
+      "count": 187,
+      "stride": 4,
+      "provenance": {
+        "method": "romscan",
+        "tool": "tools/romscan.mjs",
+        "date": "2026-11-29",
+        "confidence": "verified",
+        "evidence": "romhack/docs/ECOSYSTEM.md"
+      }
+    },
+    {
+      "id": "events.pool",
+      "addr": "0x0079B704",
+      "kind": "table",
+      "count": 522,
+      "stride": 4,
+      "provenance": {
+        "method": "romscan",
+        "tool": "tools/romscan.mjs",
+        "date": "2026-11-29",
+        "confidence": "verified",
+        "evidence": "romhack/docs/ECOSYSTEM.md"
+      }
+    },
+    {
+      "id": "pal.bg",
+      "addr": "0x05632C",
+      "kind": "palette",
+      "count": 256,
+      "provenance": {
+        "method": "romscan",
+        "tool": "tools/romscan.mjs",
+        "date": "2026-11-29",
+        "confidence": "verified",
+        "evidence": "romhack/docs/ECOSYSTEM.md"
+      }
+    },
+    {
+      "id": "pal.sprite",
+      "addr": "0x05652E",
+      "kind": "palette",
+      "count": 256,
+      "provenance": {
+        "method": "romscan",
+        "tool": "tools/romscan.mjs",
+        "date": "2026-11-29",
+        "confidence": "verified",
+        "evidence": "romhack/docs/ECOSYSTEM.md",
+        "note": "0x05652C es el último color de la paleta anterior; la paleta real empieza en 0x05652E."
+      }
+    },
+    {
+      "id": "vm.interp",
+      "addr": "0x08004038",
+      "kind": "code",
+      "provenance": {
+        "method": "disasm",
+        "tool": "tools/script-vm.mjs",
+        "date": "2026-11-29",
+        "confidence": "verified",
+        "evidence": "romhack/docs/MR_SATAN.md"
+      }
+    },
+    {
+      "id": "vm.opcodes",
+      "addr": "0x080554C0",
+      "kind": "code",
+      "count": 31,
+      "provenance": {
+        "method": "disasm",
+        "tool": "tools/script-vm.mjs",
+        "date": "2026-11-29",
+        "confidence": "verified",
+        "evidence": "romhack/docs/MR_SATAN.md"
+      }
+    },
+    {
+      "id": "vm.callbank.a",
+      "addr": "0x08055098",
+      "kind": "table",
+      "count": 283,
+      "stride": 4,
+      "provenance": {
+        "method": "disasm",
+        "tool": "tools/script-vm.mjs",
+        "date": "2026-11-29",
+        "confidence": "verified",
+        "evidence": "romhack/docs/MR_SATAN.md"
+      }
+    },
+    {
+      "id": "vm.callbank.b",
+      "addr": "0x08055478",
+      "kind": "table",
+      "count": 283,
+      "stride": 4,
+      "provenance": {
+        "method": "disasm",
+        "tool": "tools/script-vm.mjs",
+        "date": "2026-11-29",
+        "confidence": "verified",
+        "evidence": "romhack/docs/MR_SATAN.md"
+      }
+    },
+    {
+      "id": "table.xp",
+      "addr": "0x06B7084",
+      "kind": "table",
+      "count": 151,
+      "provenance": {
+        "method": "romscan",
+        "tool": "tools/romscan.mjs",
+        "date": "2026-11-29",
+        "confidence": "verified",
+        "evidence": "romhack/docs/MR_SATAN.md"
+      }
+    },
+    {
+      "id": "art.licenseImage",
+      "addr": "0x055620",
+      "kind": "image",
+      "count": 38400,
+      "provenance": {
+        "method": "romscan",
+        "tool": "tools/decompress.mjs",
+        "date": "2026-11-29",
+        "confidence": "verified",
+        "evidence": "romhack/docs/ECOSYSTEM.md"
+      }
+    },
+    {
+      "id": "mrsatan.scratch",
+      "addr": "0x075C509",
+      "kind": "scratch",
+      "count": 1840,
+      "provenance": {
+        "method": "manual",
+        "tool": "tools/mrsatan.mjs",
+        "date": "2026-11-29",
+        "confidence": "verified",
+        "evidence": "romhack/docs/MR_SATAN.md"
+      }
+    },
+    {
+      "id": "mrsatan.entityArray",
+      "addr": "0x074350",
+      "kind": "table",
+      "count": 3,
+      "stride": 4,
+      "provenance": {
+        "method": "manual",
+        "tool": "tools/mrsatan.mjs",
+        "date": "2026-11-29",
+        "confidence": "verified",
+        "evidence": "romhack/docs/MR_SATAN.md"
+      }
+    }
+  ]
+}

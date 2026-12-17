@@ -15,6 +15,7 @@ import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { resolve } from './offsets.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const VENDOR = path.join(HERE, '..', 'vendor');
@@ -111,13 +112,13 @@ if (import.meta.url === `file://${process.argv[1]}`) {
       console.log(`  ${String(size).padStart(7)} bytes  x${n}`);
     }
   } else if (cmd === 'unpack') {
-    const off = Number(rest[1] ?? '0x55620');
+    const off = rest[1] === undefined ? resolve('art.licenseImage') : Number(rest[1]);
     const res = unpackContainer(rom, off, { write: `build/container-${off.toString(16)}.bin` });
     console.log(`offset  0x${off.toString(16)}  kind ${res.kind}  ${res.size} bytes (${res.packed} comprimidos)`);
     console.log(`escrito build/container-${off.toString(16)}.bin`);
   } else if (cmd === 'image') {
-    const off = Number(rest[1] ?? '0x55620');
-    const palOff = Number(rest[2] ?? '0x05652e');
+    const off = rest[1] === undefined ? resolve('art.licenseImage') : Number(rest[1]);
+    const palOff = rest[2] === undefined ? resolve('pal.sprite') : Number(rest[2]);
     const res = unpackContainer(rom, off);
     if (res.size !== 240 * 160) {
       console.error(`no es una imagen de 240x160 (declara ${res.size} bytes)`);

@@ -1,0 +1,238 @@
+#!/usr/bin/env node
+// T0.3 — estado generado.
+//
+// ROM_STATE.md responde "¿sobre qué ROM estoy trabajando y qué falta?" sin que
+// nadie tenga que recalcular hashes a mano. ROM_LAYOUT.md es el mapa de
+// offsets generado desde state/offsets.json: si un offset se mueve, el layout
+// se regenera; no es una copia editable.
+//
+// Sin ROM el estado lo dice explícitamente. No se inventa un hash ni se da por
+// bueno un build: en CI esto es el estado normal.
+//
+// Uso:
+//   node tools/state.mjs            regenera state/ROM_STATE.md y docs/ROM_LAYOUT.md
+//   node tools/state.mjs --check    falla si alguno quedó desactualizado
+import fs from 'node:fs';
+import path from 'node:path';
+import crypto from 'node:crypto';
+import { fileURLToPath } from 'node:url';
+import { OFFSETS, ENTRIES, BANKS, validateOffsets } from './offsets.mjs';
+import { findRom } from './rom.mjs';
+
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+const ROOT = path.resolve(HERE, '..', '..');
+const ROMHACK = path.join(ROOT, 'romhack');
+const STATE_DIR = path.join(ROOT, 'state');
+const DOCS_DIR = path.join(ROMHACK, 'docs');
+const ROM_STATE_PATH = path.join(STATE_DIR, 'ROM_STATE.md');
+const ROM_LAYOUT_PATH = path.join(DOCS_DIR, 'ROM_LAYOUT.md');
+
+function sha1(buf) {
+  return crypto.createHash('sha1').update(buf).digest('hex');
+}
+
+function readRomState() {
+  try {
+    return JSON.parse(fs.readFileSync(path.join(STATE_DIR, 'rom.json'), 'utf8'));
+  } catch {
+    return { schema: 'log4-rom-state/v1', stages: { expanded: null, patched: null } };
+  }
+}
+
+function readRom() {
+  const romPath = findRom(ROMHACK);
+  if (!romPath || !fs.existsSync(romPath)) return { path: null, buffer: null };
+  return { path: romPath, buffer: fs.readFileSync(romPath) };
+}
+
+function bootCaptures() {
+  try {
+    return fs.readdirSync(path.join(DOCS_DIR, 'boot'))
+      .filter((f) => /^boot-.*\.png$/.test(f))
+      .sort();
+  } catch {
+    return [];
+  }
+}
+
+function describeRom(rom) {
+  if (!rom.buffer) return { status: 'sin ROM', hash: null, size: null };
+  const hash = sha1(rom.buffer);
+  const size = rom.buffer.length;
+  const base = OFFSETS.base;
+  if (hash === base.sha1) return { status: 'base', hash, size };
+  if (size === 32 * 1024 * 1024) return { status: 'expandida', hash, size };
+  if (size === base.size) return { status: 'parcheada', hash, size };
+  return { status: 'desconocida', hash, size };
+}
+
+/** Contenido determinista de state/ROM_STATE.md. */
+export function renderState({ romPath = null, romBuffer = null } = {}) {
+  let rom;
+  if (romBuffer) {
+    rom = { path: romPath ?? null, buffer: romBuffer };
+  } else if (romPath) {
+    rom = fs.existsSync(romPath) ? { path: romPath, buffer: fs.readFileSync(romPath) } : { path: null, buffer: null };
+  } else {
+    rom = readRom();
+  }
+  const info = describeRom(rom);
+  const romState = readRomState();
+  const banks = BANKS;
+  const usable = banks.filter((b) => b.usable === true).length;
+  const broken = banks.filter((b) => b.usable === false).length;
+  const unknown = banks.filter((b) => b.usable == null).length;
+  const captures = bootCaptures();
+  const base = OFFSETS.base;
+  const expandedHash = romState.stages?.expanded?.sha1;
+  const patchedHash = romState.stages?.patched?.sha1;
+  const romLabel = !rom.buffer
+    ? 'no encontrada'
+    : rom.path
+      ? '`' + path.relative(ROOT, rom.path) + '`'
+      : 'buffer en memoria';
+
+  const lines = [
+    '# ROM_STATE',
+    '',
+    'Generado por `node tools/state.mjs`. No editar a mano: se regenera desde',
+    '`state/offsets.json` y `state/rom.json`.',
+    '',
+    '| Campo | Valor |',
+    '|---|---|',
+    `| Esquema | \`${romState.schema ?? 'log4-rom-state/v1'}\` |`,
+    `| ROM | ${romLabel} |`,
+    `| SHA-1 | ${info.hash ? '`' + info.hash + '`' : '—'} |`,
+    `| Tamaño | ${info.size !== null ? `${info.size} bytes (${(info.size / 1048576).toFixed(1)} MiB)` : '—'} |`,
+    `| Estado | ${info.status} |`,
+    `| Cadena | base ${base.sha1.slice(0, 12)}… (${base.size} bytes) → expandida: ${expandedHash ? '`' + expandedHash + '`' : 'no'} → parcheada: ${patchedHash ? '`' + patchedHash + '`' : 'no'} |`,
+    `| Bancos | ${banks.length} declarado · ${usable} usable · ${broken} broken · ${unknown} sin evaluar |`,
+    '| Espacio libre | no calculado (`freespace.mjs` aún no implementado) |',
+    '| Tests | no ejecutados por state.mjs; `npm test` |',
+    '| Boot | no verificado por state.mjs; `npm run boot` |',
+    `| Capturas | ${captures.length ? captures.map((c) => '`' + c + '`').join(', ') : 'sin capturas de boot'} |`,
+    '',
+    '## Notas',
+    '',
+  ];
+
+  if (!rom.buffer) {
+    lines.push('- Sin `roms/buusfury.gba` no hay hash que reportar. Este estado es el esperado en CI; no es un fallo.');
+    lines.push('- Coloca una copia legal en `romhack/roms/` (gitignored) y vuelve a ejecutar `node tools/state.mjs`.');
+  } else if (info.status === 'expandida') {
+    lines.push('- El archivo mide 32 MiB: es una ROM expandida. Confirma que `state/rom.json` registra su SHA-1 antes de escribir encima.');
+    lines.push('- La expansión 24 MiB reales + 8 MiB de colchón se decide con canarios; ver `docs/decisions/ADR-0001-expansion-32mib.md`.');
+  } else if (info.status === 'parcheada') {
+    lines.push('- El archivo no coincide con el hash base: está parcheado o modificado. Los writers deben comprobar `state/rom.json` antes de escribir.');
+  } else if (info.status === 'desconocida') {
+    lines.push('- Tamaño y SHA-1 no coinciden con ninguna etapa conocida. No lo uses como base sin revisarlo.');
+  }
+
+  if (captures.length) {
+    lines.push(`- Capturas de boot en \`romhack/docs/boot/\`: ${captures.join(', ')}. No implican por sí solas que el ROM pase 900 frames; revisa el log de \`npm run boot\`.`);
+  }
+
+  return lines.join('\n') + '\n';
+}
+
+/** Contenido determinista de romhack/docs/ROM_LAYOUT.md. */
+export function renderLayout() {
+  const problems = validateOffsets();
+  const sorted = [...ENTRIES].sort((a, b) => parseInt(a.addr, 16) - parseInt(b.addr, 16));
+  const verified = ENTRIES.filter((e) => e.provenance?.confidence === 'verified').length;
+  const lines = [
+    '# ROM_LAYOUT',
+    '',
+    'Generado desde `state/offsets.json` por `node tools/state.mjs`. No editar a',
+    'mano: si un offset se mueve, se actualiza el registro y este documento se',
+    'regenera.',
+    '',
+    `${ENTRIES.length} entradas · ${verified} con confianza \`verified\` · ${ENTRIES.length - verified} pendientes o desconocidas`,
+    '',
+    '| ID | Dirección | Tipo | Conteo | Stride | Método | Confianza | Evidencia |',
+    '|---|---|---|---|---|---|---|---|',
+  ];
+
+  for (const e of sorted) {
+    const prov = e.provenance ?? {};
+    lines.push(`| \`${e.id}\` | ${e.addr} | ${e.kind ?? '—'} | ${e.count ?? '—'} | ${e.stride ?? '—'} | ${prov.method ?? '—'} | ${prov.confidence ?? '—'} | ${prov.evidence ?? '—'} |`);
+  }
+
+  lines.push('', '## Bancos candidatos', '', 'Los bancos no son entradas de contenido: son ranuras de expansión.', 'Su estado lo decide el canario, no una suposición.', '', '| ID | Dirección | Usable | Método | Confianza | Nota |', '|---|---|---|---|---|---|');
+  for (const b of BANKS) {
+    const prov = b.provenance ?? {};
+    lines.push(`| \`${b.id}\` | ${b.addr} | ${b.usable === null ? 'sin evaluar' : b.usable ? 'usable' : 'broken'} | ${prov.method ?? '—'} | ${prov.confidence ?? '—'} | ${prov.note ?? '—'} |`);
+  }
+
+  if (problems.length) {
+    lines.push('', '## Advertencias', '');
+    for (const p of problems) lines.push(`- ${p}`);
+  }
+
+  return lines.join('\n') + '\n';
+}
+
+export function writeState() {
+  fs.mkdirSync(STATE_DIR, { recursive: true });
+  fs.mkdirSync(DOCS_DIR, { recursive: true });
+  fs.writeFileSync(ROM_STATE_PATH, renderState());
+  fs.writeFileSync(ROM_LAYOUT_PATH, renderLayout());
+  return { romState: ROM_STATE_PATH, romLayout: ROM_LAYOUT_PATH };
+}
+
+export function checkState() {
+  const problems = [];
+  const expected = [
+    [ROM_STATE_PATH, renderState()],
+    [ROM_LAYOUT_PATH, renderLayout()],
+  ];
+  for (const [file, content] of expected) {
+    let actual = null;
+    try {
+      actual = fs.readFileSync(file, 'utf8');
+    } catch {
+      problems.push(`falta ${path.relative(ROOT, file)}`);
+      continue;
+    }
+    if (actual !== content) problems.push(`desactualizado: ${path.relative(ROOT, file)}`);
+  }
+  return { ok: problems.length === 0, problems };
+}
+
+function usage() {
+  return [
+    'uso: node tools/state.mjs [--check]',
+    '',
+    '  (sin flag) regenera state/ROM_STATE.md y docs/ROM_LAYOUT.md',
+    '  --check      falla si alguno de los dos archivos no coincide con el registro',
+    '',
+    'Sin ROM el estado lo dice explícitamente. No se inventa un hash ni se da por',
+    'bueno un build.',
+  ].join('\n');
+}
+
+function main(argv) {
+  if (argv.includes('--help') || argv.includes('-h')) {
+    console.log(usage());
+    return 0;
+  }
+  if (argv.includes('--check')) {
+    const res = checkState();
+    if (!res.ok) {
+      console.error('state desactualizado:');
+      for (const p of res.problems) console.error('  - ' + p);
+      console.error('\nEjecuta `npm run state` y vuelve a intentar.');
+      return 1;
+    }
+    console.log('state ok — ROM_STATE.md y ROM_LAYOUT.md están al día.');
+    return 0;
+  }
+  const files = writeState();
+  console.log(`state  escrito ${path.relative(ROOT, files.romState)}`);
+  console.log(`layout escrito ${path.relative(ROOT, files.romLayout)}`);
+  return 0;
+}
+
+if (import.meta.url === `file://${process.argv[1]}`) {
+  process.exit(main(process.argv.slice(2)));
+}

@@ -1,0 +1,12 @@
+{
+  "_comment": "Plantilla log4-enemy/v1. sprite referencia un contenedor log4-sprite/v1. moves.opcode debe ser un opcode documentado en tools/script-vm.mjs.",
+  "schema": "log4-enemy/v1",
+  "id": "",
+  "name": "",
+  "sprite": "",
+  "palette": "rom",
+  "hp": 0,
+  "stats": { "atk": 0, "def": 0, "speed": 0 },
+  "moves": [],
+  "loot": { "xp": 0, "items": [] }
+}
