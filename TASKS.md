@@ -5,10 +5,14 @@
 > referencia: sus criterios de aceptación siguen aplicando a los tools
 > equivalentes. Donde las dos colas se solapan, manda la PARTE 14.
 >
-> **Estado (2026-12-13):** A1 «clonar» hecho (`work/buusfury-disasm`,
-> gitignored); «construir» y A2–A8 **BLOCKED** — sin `baserom.gba` ni entorno
-> Windows/ADS 1.2 (regla 0.2.7). Siguiente línea desbloqueada: Fase B (tools
-> con tests sobre datos sintéticos).
+> **Estado (2026-12-17):** saga local verificada en `romhack/roms/` (`state/roms.json`):
+> Buu's Fury = `f1c4b075…` (base canónica de la PARTE 1.1), LOG2 USA y LOG1
+> **Europa** (no USA). A1 «clonar» hecho (`work/buusfury-disasm`); bootcheck real
+> en verde sobre la base (captura `boot-buusfury.png`). A1-construir y A2 siguen
+> **BLOCKED** (sin toolchain Windows/ADS 1.2, regla 0.2.7); A3/A3b/A4–A8
+> desbloqueados con la ROM. `mrsatan.mjs` queda anclado a `e65738e9…` hasta que
+> A3 re-derive sus offsets (PARTE 1.2: no se mezclan revisiones). Siguiente
+> línea: Fase B con gates reales.
 
 Cada tarea tiene contexto, criterio de aceptación ejecutable y evidencia
 exigida. **No se toma una tarea de fase N+1 con la fase N abierta.**

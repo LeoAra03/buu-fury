@@ -10,6 +10,20 @@ import { disassemble, KNOWN_A } from '../tools/script-vm.mjs';
 
 const ROM_PATH = path.join(import.meta.dirname, '..', 'roms', 'buusfury.gba');
 const hasRom = fs.existsSync(ROM_PATH);
+// Los tests «legacy» ejercitan el parche Mr. Satan sobre SU base: el dump
+// e65738e9 (BASE_SHA1). La ROM canónica f1c4b075 es otra revisión y
+// assertBase la rechaza por diseño — PARTE 1.2 del orden de trabajo: "no se
+// mezclan revisiones". Los offsets de este tool se re-derivan en A3.
+const romSha1 = hasRom ? sha1(fs.readFileSync(ROM_PATH)) : null;
+const hasLegacyRom = romSha1 === BASE_SHA1;
+const legacySkip = !hasLegacyRom
+  ? 'requiere el dump e65738e9 (base de mrsatan.mjs); la revisión en roms/ no es la suya'
+  : false;
+const canonicalSkip = !hasRom
+  ? 'sin ROM'
+  : hasLegacyRom
+    ? 'presente el dump legacy: el rechazo de la canónica no aplica'
+    : false;
 
 test('el guion empuja un mensaje y termina', () => {
   const script = buildScript({ nameOffset: 0, hintOffset: 0 });
@@ -42,7 +56,17 @@ test('el parche rechaza cualquier ROM que no sea la del usuario', () => {
   assert.equal(BASE_SHA1.length, 40);
 });
 
-test('el parche es aditivo: solo escribe en el hueco y en el puntero nuevo', { skip: !hasRom }, () => {
+test('la revisión canónica la rechaza nombrando ambas revisiones', { skip: canonicalSkip }, () => {
+  const rom = fs.readFileSync(ROM_PATH);
+  assert.notEqual(sha1(rom), BASE_SHA1, 'esta ROM no debería ser la base del tool');
+  assert.throws(
+    () => applyPatch(rom),
+    (e) => /SHA-1/.test(e.message) && e.message.includes(sha1(rom)),
+    'el error debe nombrar la revisión presente, no solo la esperada',
+  );
+});
+
+test('el parche es aditivo: solo escribe en el hueco y en el puntero nuevo', { skip: legacySkip }, () => {
   const rom = fs.readFileSync(ROM_PATH);
   const { rom: patched } = applyPatch(rom);
   assert.equal(patched.length, rom.length);
@@ -56,7 +80,7 @@ test('el parche es aditivo: solo escribe en el hueco y en el puntero nuevo', { s
   assert.ok(sha1(patched) !== sha1(rom));
 });
 
-test('el guion nuevo se desensambla con la VM', { skip: !hasRom }, () => {
+test('el guion nuevo se desensambla con la VM', { skip: legacySkip }, () => {
   const rom = fs.readFileSync(ROM_PATH);
   const { rom: patched, addresses } = applyPatch(rom);
   const ops = disassemble(patched, addresses.scriptAt, addresses.scriptAt + 64);

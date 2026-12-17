@@ -27,6 +27,21 @@ const DOCS_DIR = path.join(ROMHACK, 'docs');
 const ROM_STATE_PATH = path.join(STATE_DIR, 'ROM_STATE.md');
 const ROM_LAYOUT_PATH = path.join(DOCS_DIR, 'ROM_LAYOUT.md');
 
+const LOCAL_START = '<!-- medicion-local:start -->';
+const LOCAL_END = '<!-- medicion-local:end -->';
+
+/**
+ * La medición local varía con el entorno (con ROM mide hashes, sin ROM dice
+ * "no encontrada"). `--check` la ignora en ambos lados: CI no tiene ROM y no
+ * por eso el estado está desactualizado. La parte estable se valida siempre.
+ */
+export function stripLocalMeasurement(content) {
+  return content.replace(
+    /<!-- medicion-local:start -->[\s\S]*?<!-- medicion-local:end -->/g,
+    '<!-- medicion-local -->',
+  );
+}
+
 function sha1(buf) {
   return crypto.createHash('sha1').update(buf).digest('hex');
 }
@@ -101,10 +116,6 @@ export function renderState({ romPath = null, romBuffer = null } = {}) {
     '| Campo | Valor |',
     '|---|---|',
     `| Esquema | \`${romState.schema ?? 'log4-rom-state/v1'}\` |`,
-    `| ROM | ${romLabel} |`,
-    `| SHA-1 | ${info.hash ? '`' + info.hash + '`' : '—'} |`,
-    `| Tamaño | ${info.size !== null ? `${info.size} bytes (${(info.size / 1048576).toFixed(1)} MiB)` : '—'} |`,
-    `| Estado | ${info.status} |`,
     `| Cadena | base ${base.sha1.slice(0, 12)}… (${base.size} bytes) → expandida: ${expandedHash ? '`' + expandedHash + '`' : 'no'} → parcheada: ${patchedHash ? '`' + patchedHash + '`' : 'no'} |`,
     `| Bancos | ${banks.length} declarado · ${usable} usable · ${broken} broken · ${unknown} sin evaluar |`,
     '| Espacio libre | no calculado (`freespace.mjs` aún no implementado) |',
@@ -115,6 +126,30 @@ export function renderState({ romPath = null, romBuffer = null } = {}) {
     '## Notas',
     '',
   ];
+
+  if (captures.length) {
+    lines.push(`- Capturas de boot en \`romhack/docs/boot/\`: ${captures.join(', ')}. No implican por sí solas que el ROM pase 900 frames; revisa el log de \`npm run boot\`.`);
+  } else {
+    lines.push('- Sin capturas de boot todavía; ver `romhack/docs/boot/`.');
+  }
+
+  lines.push(
+    '',
+    '## Medición local',
+    '',
+    'Última medición del entorno que ejecutó `node tools/state.mjs`. `--check`',
+    'ignora esta sección: CI no tiene ROM y no por eso el estado está',
+    'desactualizado. La parte estable de arriba se valida siempre.',
+    '',
+    LOCAL_START,
+    '| Campo | Valor |',
+    '|---|---|',
+    `| ROM | ${romLabel} |`,
+    `| SHA-1 | ${info.hash ? '`' + info.hash + '`' : '—'} |`,
+    `| Tamaño | ${info.size !== null ? `${info.size} bytes (${(info.size / 1048576).toFixed(1)} MiB)` : '—'} |`,
+    `| Estado | ${info.status} |`,
+    '',
+  );
 
   if (!rom.buffer) {
     lines.push('- Sin `roms/buusfury.gba` no hay hash que reportar. Este estado es el esperado en CI; no es un fallo.');
@@ -127,10 +162,7 @@ export function renderState({ romPath = null, romBuffer = null } = {}) {
   } else if (info.status === 'desconocida') {
     lines.push('- Tamaño y SHA-1 no coinciden con ninguna etapa conocida. No lo uses como base sin revisarlo.');
   }
-
-  if (captures.length) {
-    lines.push(`- Capturas de boot en \`romhack/docs/boot/\`: ${captures.join(', ')}. No implican por sí solas que el ROM pase 900 frames; revisa el log de \`npm run boot\`.`);
-  }
+  lines.push(LOCAL_END);
 
   return lines.join('\n') + '\n';
 }
@@ -172,21 +204,23 @@ export function renderLayout() {
   return lines.join('\n') + '\n';
 }
 
-export function writeState() {
-  fs.mkdirSync(STATE_DIR, { recursive: true });
-  fs.mkdirSync(DOCS_DIR, { recursive: true });
-  fs.writeFileSync(ROM_STATE_PATH, renderState());
-  fs.writeFileSync(ROM_LAYOUT_PATH, renderLayout());
-  return { romState: ROM_STATE_PATH, romLayout: ROM_LAYOUT_PATH };
+export function writeState({ stateDir = STATE_DIR, docsDir = DOCS_DIR } = {}) {
+  fs.mkdirSync(stateDir, { recursive: true });
+  fs.mkdirSync(docsDir, { recursive: true });
+  const romStatePath = path.join(stateDir, 'ROM_STATE.md');
+  const romLayoutPath = path.join(docsDir, 'ROM_LAYOUT.md');
+  fs.writeFileSync(romStatePath, renderState());
+  fs.writeFileSync(romLayoutPath, renderLayout());
+  return { romState: romStatePath, romLayout: romLayoutPath };
 }
 
-export function checkState() {
+export function checkState({ stateDir = STATE_DIR, docsDir = DOCS_DIR } = {}) {
   const problems = [];
   const expected = [
-    [ROM_STATE_PATH, renderState()],
-    [ROM_LAYOUT_PATH, renderLayout()],
+    [path.join(stateDir, 'ROM_STATE.md'), renderState(), true],
+    [path.join(docsDir, 'ROM_LAYOUT.md'), renderLayout(), false],
   ];
-  for (const [file, content] of expected) {
+  for (const [file, content, isRomState] of expected) {
     let actual = null;
     try {
       actual = fs.readFileSync(file, 'utf8');
@@ -194,7 +228,8 @@ export function checkState() {
       problems.push(`falta ${path.relative(ROOT, file)}`);
       continue;
     }
-    if (actual !== content) problems.push(`desactualizado: ${path.relative(ROOT, file)}`);
+    const norm = (s) => (isRomState ? stripLocalMeasurement(s) : s);
+    if (norm(actual) !== norm(content)) problems.push(`desactualizado: ${path.relative(ROOT, file)}`);
   }
   return { ok: problems.length === 0, problems };
 }
