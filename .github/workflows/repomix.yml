@@ -1,0 +1,88 @@
+# .github/workflows/repomix.yml
+# Empaqueta el repo con repomix (https://github.com/yamadashy/repomix) en un
+# solo archivo legible por IA y lo publica como artefacto descargable del run.
+#
+# Producto (artefacto `repomix-pack`, carpeta `pack/`, gitignored):
+#   - buu-fury.xml  — pack canónico de repomix (estilo xml, parsable)
+#   - buu-fury.json — el mismo contenido en estilo json
+#   - pack.yml      — manifiesto del producto (repo, commit, fecha, conteos)
+#
+# Por defecto se excluyen las exportaciones de Discord (ruido de chat); se
+# reincorporan con el input manual `incluir_exportaciones`.
+name: repomix
+
+on:
+  workflow_dispatch:
+    inputs:
+      incluir_exportaciones:
+        description: Incluir las exportaciones de Discord (ruido de chat)
+        type: boolean
+        default: false
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: repomix-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  pack:
+    name: Empaquetar repo con repomix
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Node 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Instalar repomix
+        run: npm install -g repomix@1.19.0
+
+      - name: Empaquetar (xml + json)
+        env:
+          INCLUIR_EXPORT: ${{ inputs.incluir_exportaciones || false }}
+        run: |
+          mkdir -p pack
+          if [ "$INCLUIR_EXPORT" = "true" ]; then
+            repomix --style xml --parsable-style --output pack/buu-fury.xml
+            repomix --style json --output pack/buu-fury.json
+          else
+            # Exportaciones de Discord: ruido de chat, fuera del pack por defecto.
+            repomix --style xml --parsable-style --output pack/buu-fury.xml \
+              --ignore "Legacy of Goku*,Legacy of Goku*/**"
+            repomix --style json --output pack/buu-fury.json \
+              --ignore "Legacy of Goku*,Legacy of Goku*/**"
+          fi
+
+      - name: Generar pack.yml (manifiesto)
+        run: |
+          FILES=$(node -p 'Object.keys(JSON.parse(require("fs").readFileSync("pack/buu-fury.json","utf8")).files).length')
+          CHARS=$(node -p 'Object.values(JSON.parse(require("fs").readFileSync("pack/buu-fury.json","utf8")).files).reduce((n,c)=>n+c.length,0)')
+          cat > pack/pack.yml <<EOF
+          producto: repomix-pack
+          repositorio: ${GITHUB_REPOSITORY}
+          rama: ${GITHUB_REF_NAME}
+          commit: ${GITHUB_SHA}
+          fecha_utc: $(date -u +%FT%TZ)
+          repomix:
+            version: 1.19.0
+            formatos: [buu-fury.xml, buu-fury.json]
+          archivos_empaquetados: ${FILES}
+          caracteres: ${CHARS}
+          EOF
+          cat pack/pack.yml
+
+      - name: Subir artefacto
+        uses: actions/upload-artifact@v4
+        with:
+          name: repomix-pack
+          path: pack/
+          if-no-files-found: error

@@ -19,6 +19,8 @@ Este archivo es el contrato para agentes y colaboradores. Si algo aquí dice
   código ni en tests.
 - `state/rom.json` — cadena de hashes del ROM (base → expandida → parcheada).
 - `templates/` — plantillas de contenido. Un arco nuevo es rellenar campos.
+- `.github/workflows/` — `ci.yml` corre `npm run verify` sin ROM; `repomix.yml`
+  empaqueta el repo con repomix y publica `pack/` como artefacto descargable.
 - `roms/` (dentro de `romhack/`) — ROM local, gitignored. Nunca se versiona.
 
 ## Invariantes
