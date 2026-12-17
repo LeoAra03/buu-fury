@@ -1,6 +1,12 @@
 
 # ROMs: nunca en el repo (ver romhack/README.md)
 roms/
+
+# Salida del workflow repomix.yml: solo sale como artefacto del run
+pack/
+
+# Artefactos de trabajo del orden de trabajo (clon del disasm, salidas)
+work/
 *.gba
 *.gbc
 *.sav

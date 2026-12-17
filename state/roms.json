@@ -1,0 +1,40 @@
+{
+  "schema": "log4-local-roms/v1",
+  "nota": "Identificación de las copias locales (gitignored, nunca se versionan). Los hashes sirven como identificadores de revisión, no como distribución. Regla 0.2.2 del orden de trabajo: toda cifra va con su procedencia.",
+  "procedencia": "sha1sum(1) sobre los archivos y cabecera GBA (title 0xA0, code 0xAC) leída con node; medido el 2026-12-17 sobre los archivos entregados en el commit a02af9b de la rama",
+  "roms": [
+    {
+      "id": "buusfury-usa",
+      "archivo_original": "Dragon Ball Z - Buu's Fury (USA).gba",
+      "ruta_local": "romhack/roms/buusfury.gba",
+      "sha1": "f1c4b07554d2a3b1ad2f325307051e775ce68087",
+      "size": 8388608,
+      "title": "DBZBUUSFURY",
+      "code": "BG3E",
+      "region": "USA",
+      "rol": "base canónica (PARTE 1.1 del orden de trabajo; coincide con work/buusfury-disasm/baserom.sha1)"
+    },
+    {
+      "id": "log1-eu",
+      "archivo_original": "Dragon Ball Z - The Legacy of Goku (Europe) (En,Fr,De,Es,It).gba",
+      "ruta_local": "romhack/roms/log1-eu.gba",
+      "sha1": "c2691355247b03083578071d4d4a017f5599be20",
+      "size": 8388608,
+      "title": "DRAGONBALL Z",
+      "code": "ALGP",
+      "region": "Europe (En,Fr,De,Es,It)",
+      "rol": "referencia de la saga. AVISO: es la revisión europea, no USA; toda comparación cross-game debe anotar la región"
+    },
+    {
+      "id": "log2-usa",
+      "archivo_original": "Dragon Ball Z - The Legacy of Goku II (USA).gba",
+      "ruta_local": "romhack/roms/log2-usa.gba",
+      "sha1": "18e0715dec419f3501c301511530d2edcd590f8b",
+      "size": 8388608,
+      "title": "DBZLGCYGOKU2",
+      "code": "ALFE",
+      "region": "USA",
+      "rol": "referencia de la saga (motor Webfoot emparentado)"
+    }
+  ]
+}

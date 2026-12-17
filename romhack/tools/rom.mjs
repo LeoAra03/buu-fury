@@ -8,6 +8,7 @@
 import fs from 'node:fs';
 import crypto from 'node:crypto';
 import path from 'node:path';
+import { OFFSETS } from './offsets.mjs';
 
 // Revisiones aceptadas además de la de referencia. Cada entrada existe porque se
 // verificó a mano: la ROM arranca en mGBA, los offsets de tabla se derivan con
@@ -23,10 +24,8 @@ export const ACCEPTED_REVISIONS = [
 ];
 
 export const EXPECTED = {
-  size: 8388608,
-  sha1: 'f1c4b07554d2a3b1ad2f325307051e775ce68087',
+  ...OFFSETS.base,
   crc32: '01c1707f',
-  code: 'BG3E',
   title: "DRAGON BALL Z - BUU'S FURY",
   // Complemento del header GBA: byte 0xBD debe ser 0x00 - (suma de 0xBC..0xBE mod 256)
   vendor: 'Infogrames',

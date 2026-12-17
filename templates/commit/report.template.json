@@ -1,0 +1,10 @@
+{
+  "_comment": "Plantilla log4-report/v1. Adjunta este reporte al commit de la fase: qué se verificó, qué queda rojo y a dónde sigue.",
+  "schema": "log4-report/v1",
+  "phase": "",
+  "task": "",
+  "summary": "",
+  "verified": [],
+  "known_gaps": [],
+  "next": []
+}

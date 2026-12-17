@@ -12,8 +12,12 @@ romhack/
 ├── tools/tiles.mjs          PNG indexado ↔ tiles 4bpp/8bpp, paleta GBA, ensamblado OAM
 ├── tools/sprite-convert.mjs hoja PNG → piezas OAM con la paleta REAL del ROM
 ├── tools/browser-shim.mjs   shims para correr mGBA-WASM en Node
-└── test/pipeline.test.js    14 tests, ninguno necesita la ROM
+└── test/                    tests headless (algunos se saltan sin ROM)
 ```
+
+El contrato de agentes, las invariantes y las puertas viven en
+`AGENTS.md` (raíz del repo). `state/offsets.json` es la fuente única de offsets;
+ningún tool los escribe a mano.
 
 ## Puesta en marcha
 
@@ -33,6 +37,9 @@ npm run boot -- roms/buusfury.gba --frames=900
 npm run patch:create -- roms/buusfury.gba roms/mod.gba build/mod.bps
 npm run patch:apply  -- roms/buusfury.gba build/mod.bps roms/prueba.gba
 npm run boot -- roms/prueba.gba
+
+# 4) gate completo: invariantes + tests + arte + offsets + estado (+ boot si hay ROM)
+npm run verify
 ```
 
 `roms/` está en `.gitignore`. Lo único que se publica es `build/*.bps`, que **no contiene
@@ -73,7 +80,9 @@ produce *siempre*, y lo hace en ~2 segundos en vez de "probá vos".
 npm run sprite -- hoja.png salida.json --cell=32x64 --cols=12 --rows=10 --rom=roms/buusfury.gba
 ```
 
-- Lee la paleta real del juego en `0x05652C` (512 bytes, BGR555).
+- Lee la paleta real del juego en `0x05652E` (512 bytes, BGR555). `0x05652C` es
+  el último color de la paleta anterior; usarlo como inicio corre todos los
+  índices uno.
 - Reindexa cada píxel a esa paleta. **Si un color no existe ahí, falla y lo lista** — no lo
   aproxima. Aproximar es exactamente lo que produce los artefactos de color en los hacks mal hechos.
 - Emite piezas OAM de 8×8 con `dx, dy, w, h, tile, hflip, vflip`, deduplicando tiles, en un

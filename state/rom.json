@@ -1,0 +1,13 @@
+{
+  "schema": "log4-rom-state/v1",
+  "base": {
+    "sha1": "f1c4b07554d2a3b1ad2f325307051e775ce68087",
+    "size": 8388608,
+    "label": "Buu's Fury (USA) — f1c4b075…"
+  },
+  "stages": {
+    "expanded": null,
+    "patched": null
+  },
+  "note": "Las etapas se llenan cuando se publiquen builds verificados. Un tool que escriba debe comprobar aquí que el ROM de origen es el que espera antes de tocar bytes."
+}

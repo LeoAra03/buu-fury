@@ -14,14 +14,15 @@
 // no convención: 0x02 toma un byte y llama A[n], 0x11 termina.
 
 import fs from 'node:fs';
+import { getEntry, resolve } from './offsets.mjs';
 
 export const VM = {
-  interpreter: 0x08004038,
-  handlerTable: 0x080554c0,
-  handlerCount: 31,
-  tableA: 0x08055098,
-  tableB: 0x08055478,
-  tableCount: 283,
+  interpreter: resolve('vm.interp'),
+  handlerTable: resolve('vm.opcodes'),
+  handlerCount: getEntry('vm.opcodes').count,
+  tableA: resolve('vm.callbank.a'),
+  tableB: resolve('vm.callbank.b'),
+  tableCount: getEntry('vm.callbank.a').count,
 };
 
 /** Nombres que el desensamblado de los handlers permite afirmar. */

@@ -1,0 +1,13 @@
+{
+  "_comment": "Plantilla log4-zone/v1. width/height son celdas de tile, no píxeles. spawn y exits usan coordenadas de tile.",
+  "schema": "log4-zone/v1",
+  "id": "",
+  "name": "",
+  "map": "",
+  "width": 0,
+  "height": 0,
+  "tileset": "",
+  "spawn": { "x": 0, "y": 0 },
+  "exits": [],
+  "events": []
+}

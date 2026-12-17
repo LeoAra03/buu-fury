@@ -12,6 +12,7 @@ import {
   decodePNG, decodePalette, mapPaletteToRom, mapPaletteToRomNearest, indicesToTiles, tilesToIndices, assembleOAM, blitIndices,
 } from './tiles.mjs';
 import { findRom } from './rom.mjs';
+import { resolve } from './offsets.mjs';
 
 /* ------------------------------------------------------------------ layout */
 
@@ -89,7 +90,8 @@ export function cellToOAM(cell, romTiles, { pivotX = 16, pivotY = 63 } = {}) {
 
 // 0x05652E, no 0x05652C: el byte de menos apunta al último color de la paleta
 // anterior y corre todos los índices uno. Verificado con romscan sobre un dump real.
-export const SPRITE_PAL_OFFSET = 0x05652e;
+// El valor vive en state/offsets.json; acá solo se resuelve.
+export const SPRITE_PAL_OFFSET = resolve('pal.sprite');
 
 export function loadRomPalette(romPath, { offset = SPRITE_PAL_OFFSET } = {}) {
   const fd = fs.openSync(romPath, 'r');
