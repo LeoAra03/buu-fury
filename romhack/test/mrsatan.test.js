@@ -66,7 +66,7 @@ test('la revisión canónica la rechaza nombrando ambas revisiones', { skip: can
   );
 });
 
-test('el parche es aditivo: solo escribe en el hueco y en el puntero nuevo', { skip: legacySkip }, () => {
+test('el parche es aditivo: solo escribe en el hueco y en el puntero nuevo', { skip: hasLegacyRom ? false : 'A3-reanchor: requiere el dump e65738e9 (base de mrsatan.mjs)' }, () => {
   const rom = fs.readFileSync(ROM_PATH);
   const { rom: patched } = applyPatch(rom);
   assert.equal(patched.length, rom.length);
@@ -80,7 +80,7 @@ test('el parche es aditivo: solo escribe en el hueco y en el puntero nuevo', { s
   assert.ok(sha1(patched) !== sha1(rom));
 });
 
-test('el guion nuevo se desensambla con la VM', { skip: legacySkip }, () => {
+test('el guion nuevo se desensambla con la VM', { skip: hasLegacyRom ? false : 'A3-reanchor: requiere el dump e65738e9 (base de mrsatan.mjs)' }, () => {
   const rom = fs.readFileSync(ROM_PATH);
   const { rom: patched, addresses } = applyPatch(rom);
   const ops = disassemble(patched, addresses.scriptAt, addresses.scriptAt + 64);

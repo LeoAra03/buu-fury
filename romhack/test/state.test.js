@@ -9,7 +9,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import {
-  renderState, renderLayout, writeState, checkState, stripLocalMeasurement,
+  renderState, renderLayout, writeState, checkState, stripLocalMeasurement, romsJsonProblems,
 } from '../tools/state.mjs';
 
 function tmpPair() {
@@ -61,6 +61,33 @@ test('checkState ignora la medición local: un archivo medido con ROM valida sin
   const res = checkState(dirs);
   assert.equal(res.ok, true, res.problems.join('; '));
   assert.notEqual(stripLocalMeasurement(fs.readFileSync(files.romState, 'utf8')), '');
+});
+
+test('checkState --strict sin ROM falla nombrando la ausencia', () => {
+  const dirs = tmpPair();
+  writeState(dirs);
+  const res = checkState({ ...dirs, strict: true, rom: { path: null, buffer: null } });
+  assert.equal(res.ok, false);
+  assert.ok(res.problems.some((p) => /--strict/.test(p)));
+});
+
+test('state/roms.json se compara cuando hay ROM: la deriva no pasa en silencio', () => {
+  const dirs = tmpPair();
+  writeState(dirs);
+  const rom = Buffer.alloc(8388608, 0xab);
+  rom.write('BG3E', 0xac, 'ascii');
+  const hash = crypto.createHash('sha1').update(rom).digest('hex');
+  // sin roms.json no hay canónico que comparar
+  assert.deepEqual(romsJsonProblems({ buffer: rom }, dirs.stateDir), []);
+  // con roms.json al día: ok
+  fs.writeFileSync(path.join(dirs.stateDir, 'roms.json'), JSON.stringify({ roms: [{ sha1: hash, code: 'BG3E' }] }));
+  assert.deepEqual(romsJsonProblems({ buffer: rom }, dirs.stateDir), []);
+  // con roms.json de otra revisión: fallo nombrando la medida
+  fs.writeFileSync(path.join(dirs.stateDir, 'roms.json'), JSON.stringify({ roms: [{ sha1: 'f'.repeat(40), code: 'BG3E' }] }));
+  const probs = romsJsonProblems({ buffer: rom }, dirs.stateDir);
+  assert.ok(probs.some((p) => p.includes(hash) && /no figura/.test(p)));
+  const res = checkState({ ...dirs, rom: { buffer: rom, path: null } });
+  assert.equal(res.ok, false);
 });
 
 test('checkState detecta desactualización fuera de la medición local', () => {

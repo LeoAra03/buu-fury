@@ -17,7 +17,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { OFFSETS, ENTRIES, BANKS, validateOffsets } from './offsets.mjs';
-import { findRom } from './rom.mjs';
+import { findRom, readHeader } from './rom.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, '..', '..');
@@ -214,8 +214,40 @@ export function writeState({ stateDir = STATE_DIR, docsDir = DOCS_DIR } = {}) {
   return { romState: romStatePath, romLayout: romLayoutPath };
 }
 
-export function checkState({ stateDir = STATE_DIR, docsDir = DOCS_DIR } = {}) {
+/**
+ * Datos canónicos: lo medido (sha1 + código de cabecera) debe estar en
+ * state/roms.json cuando existe. Esto sí se compara siempre que hay ROM — la
+ * sección «medición local» es informativa, esto no.
+ */
+export function romsJsonProblems(rom, stateDir = STATE_DIR) {
+  if (!rom?.buffer) return [];
+  let rec;
+  try {
+    rec = JSON.parse(fs.readFileSync(path.join(stateDir, 'roms.json'), 'utf8'));
+  } catch {
+    return []; // sin state/roms.json no hay canónico que comparar
+  }
   const problems = [];
+  const measured = sha1(rom.buffer);
+  const header = readHeader(rom.buffer);
+  const hit = (rec.roms ?? []).find((r) => r.sha1 === measured);
+  if (!hit) {
+    problems.push(`la ROM medida ${measured} no figura en state/roms.json (revisión distinta o registro desactualizado)`);
+    return problems;
+  }
+  if (hit.code && header?.code && hit.code !== header.code) {
+    problems.push(`state/roms.json dice código ${hit.code} para ${measured}, la ROM mide ${header.code}`);
+  }
+  return problems;
+}
+
+export function checkState({ stateDir = STATE_DIR, docsDir = DOCS_DIR, strict = false, rom } = {}) {
+  const problems = [];
+  const measured = rom ?? readRom();
+  if (strict && !measured.buffer) {
+    problems.push('modo --strict: se exige la ROM local (romhack/roms/) y no está');
+  }
+  problems.push(...romsJsonProblems(measured, stateDir));
   const expected = [
     [path.join(stateDir, 'ROM_STATE.md'), renderState(), true],
     [path.join(docsDir, 'ROM_LAYOUT.md'), renderLayout(), false],
@@ -236,13 +268,14 @@ export function checkState({ stateDir = STATE_DIR, docsDir = DOCS_DIR } = {}) {
 
 function usage() {
   return [
-    'uso: node tools/state.mjs [--check]',
+    'uso: node tools/state.mjs [--check] [--strict]',
     '',
-    '  (sin flag) regenera state/ROM_STATE.md y docs/ROM_LAYOUT.md',
+    '  (sin flag)   regenera state/ROM_STATE.md y docs/ROM_LAYOUT.md',
     '  --check      falla si alguno de los dos archivos no coincide con el registro',
+    '  --strict     con --check: exige la ROM local y compara contra state/roms.json',
     '',
     'Sin ROM el estado lo dice explícitamente. No se inventa un hash ni se da por',
-    'bueno un build.',
+    'bueno un build. La sección «medición local» es informativa: --check la ignora.',
   ].join('\n');
 }
 
@@ -252,7 +285,7 @@ function main(argv) {
     return 0;
   }
   if (argv.includes('--check')) {
-    const res = checkState();
+    const res = checkState({ strict: argv.includes('--strict') });
     if (!res.ok) {
       console.error('state desactualizado:');
       for (const p of res.problems) console.error('  - ' + p);

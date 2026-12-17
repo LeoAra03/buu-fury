@@ -19,7 +19,8 @@ jobs:
           cache-dependency-path: romhack/package-lock.json
       - name: Instalar dependencias
         run: npm ci
-      # verify encadena assert → tests → art:check → offsets:check →
-      # state:check → boot:ifrom. Sin ROM el boot se omite explícitamente.
-      - name: Verificación completa sin ROM
-        run: npm run verify
+      # verify:ci = el contrato sin ROM: assert → tests → art:check →
+      # offsets:check → state:check. `npm run verify` (local) es el estricto:
+      # exige las copias de roms.sha1, state --strict y bootcheck 900/900.
+      - name: Verificación sin ROM (contrato de CI)
+        run: npm run verify:ci

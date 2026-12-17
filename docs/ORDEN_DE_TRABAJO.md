@@ -422,6 +422,7 @@ Entrega: `gt.bps`, `super.bps`, `af.bps`, `heroes.bps`, `master.bps` (los cuatro
 | R6 | ADS 1.2 no disponible | Baja | Solo pipeline de parches; sin cambios de código, solo datos |
 | R7 | Curva de niveles desbalanceada | Alta | `state/balance.csv` recalibrado cada 10 h de test humano y anclado a `state/retail-enemies.json` (A3b) |
 | R8 | Sprites "ajenos" | Media | Donante obligatorio + revisión de 3 personas + rechazo por silueta <70 % |
+| R9 | ROM efímeras: `romhack/roms/` no persiste entre sesiones y las derivaciones las necesitan | Alta | `roms.sha1` versionado en la raíz (contrato de hashes); derivaciones reproducidas por script (`romscan.mjs --confirm` + `state/a3-confirmations.json`); el usuario re-sube a `romhack/roms/` (o commit efímero en el branch, fuera del historial final) |
 
 ---
 

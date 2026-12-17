@@ -28,7 +28,15 @@ export const ENTRIES = OFFSETS.entries ?? [];
 export const BANKS = OFFSETS.banks ?? [];
 
 /** Problemas estructurales/de procedencia de un registro de offsets. */
-export function validateOffsets(data = OFFSETS) {
+/**
+ * Valida el registro de offsets. Por defecto, comprobaciones estructurales
+ * (forma, ids, direcciones, provenance) — ahí vive la compuerta de
+ * assert-invariants. Con `{ strict: true }` (offsets:check, writers) se exige
+ * además el estado de derivación: base_sha1 == base.sha1, verified:true y las
+ * tres confirmaciones del protocolo A3. Durante una re-derivación el registro
+ * está marcado y el modo estricto falla a propósito, entrada por entrada.
+ */
+export function validateOffsets(data = OFFSETS, { strict = false } = {}) {
   const problems = [];
 
   if (data.schema !== 'log4-offsets/v1') {
@@ -89,6 +97,30 @@ export function validateOffsets(data = OFFSETS) {
     } else if (prov.confidence === 'unknown') {
       problems.push(`${entry.id}: confidence unknown`);
     }
+
+    if (strict) {
+      // Base de derivación: una entrada sin base_sha1 o derivada de otra
+      // revisión no compila (orden de trabajo 1.2: no se mezclan revisiones).
+      const baseSha1 = data.base?.sha1;
+    if (typeof entry.base_sha1 !== 'string' || !/^[0-9a-f]{40}$/.test(entry.base_sha1)) {
+      problems.push(`${entry.id}: falta base_sha1 (revisión sobre la que se derivó)`);
+    } else if (baseSha1 && entry.base_sha1 !== baseSha1) {
+      problems.push(`${entry.id}: derivado de ${entry.base_sha1.slice(0, 12)}…, no de la base ${baseSha1.slice(0, 12)}… — re-derivar antes de usar`);
+    }
+    if (entry.verified !== true) {
+      problems.push(`${entry.id}: verified !== true (pendiente de re-derivación con tres confirmaciones)`);
+    }
+    const conf = prov.confirmations;
+    if (!conf || typeof conf !== 'object') {
+      problems.push(`${entry.id}: sin confirmaciones (pattern/reference/structure)`);
+    } else {
+      for (const k of ['pattern', 'reference', 'structure']) {
+        if (typeof conf[k] !== 'string' || !conf[k].trim()) {
+          problems.push(`${entry.id}: confirmación "${k}" vacía`);
+        }
+      }
+      }
+    }
   }
 
   return problems;
@@ -96,7 +128,7 @@ export function validateOffsets(data = OFFSETS) {
 
 /** Lanza si el registro no es usable. Los writers lo llaman antes de tocar bytes. */
 export function assertProvenance(data = OFFSETS) {
-  const problems = validateOffsets(data);
+  const problems = validateOffsets(data, { strict: true });
   if (problems.length) {
     throw new Error(`state/offsets.json no compila:\n  - ${problems.join('\n  - ')}`);
   }
@@ -128,7 +160,7 @@ export function resolve(id) {
 }
 
 export function check(data = OFFSETS) {
-  const problems = validateOffsets(data);
+  const problems = validateOffsets(data, { strict: true });
   const banks = data.banks ?? [];
   return {
     ok: problems.length === 0,

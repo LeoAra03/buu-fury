@@ -37,9 +37,21 @@ test('las herramientas resuelven los mismos valores', () => {
   assert.equal(ENTITY_ARRAY, resolve('mrsatan.entityArray'));
 });
 
-test('el registro real compila', () => {
-  assert.deepEqual(validateOffsets(), []);
-  assert.equal(check().ok, true);
+test('el registro real cumple su contrato según su estado', () => {
+  // Durante la re-derivación A3 el registro está marcado (verified:false +
+  // base_sha1 ≠ base): validateOffsets debe exigir re-derivación entrada por
+  // entrada. Cuando esté al día con la base canónica, cero problemas.
+  const marked = ENTRIES.some((e) => e.verified === false);
+  const problems = validateOffsets(undefined, { strict: true });
+  if (marked) {
+    assert.ok(problems.length >= ENTRIES.length);
+    for (const e of ENTRIES) assert.ok(problems.some((p) => p.startsWith(`${e.id}:`)), e.id);
+    for (const p of problems) assert.match(p, /derivado|re-derivar|verified|base_sha1|confirmación/);
+    assert.equal(check().ok, false);
+  } else {
+    assert.deepEqual(problems, []);
+    assert.equal(check().ok, true);
+  }
   assert.equal(ENTRIES.length, 13);
 });
 
@@ -63,6 +75,33 @@ test('una entrada pending o con confidence unknown no compila', () => {
   const problems = validateOffsets(bad);
   assert.ok(problems.some((p) => p.includes('método pending')));
   assert.ok(problems.some((p) => p.includes('confidence unknown')));
+});
+
+test('una entrada sin base_sha1, de otra revisión o sin confirmaciones no compila', () => {
+  const mk = (extra, provExtra = {}) => ({
+    ...OFFSETS,
+    entries: [{
+      id: 'bad.base',
+      addr: '0x0A000000',
+      kind: 'table',
+      verified: true,
+      base_sha1: OFFSETS.base.sha1,
+      provenance: {
+        method: 'romscan',
+        confidence: 'verified',
+        confirmations: { pattern: 'x', reference: 'y', structure: 'z' },
+        ...provExtra,
+      },
+      ...extra,
+    }],
+  });
+  const strict = (d) => validateOffsets(d, { strict: true });
+  const of = (res) => res.filter((p) => p.includes('bad.base'));
+  assert.ok(of(strict(mk({ base_sha1: undefined }))).some((p) => /falta base_sha1/.test(p)));
+  assert.ok(of(strict(mk({ base_sha1: 'e65738e9d67688309f09811a54f495523ec9aada' }))).some((p) => /derivado de e65738e9/.test(p)));
+  assert.ok(of(strict(mk({ verified: false }))).some((p) => /verified !== true/.test(p)));
+  assert.ok(of(strict(mk({}, { confirmations: { pattern: '', reference: 'y', structure: 'z' } }))).some((p) => /confirmación "pattern" vacía/.test(p)));
+  assert.ok(of(strict(mk({}, {}))).length === 0, 'la entrada completa no debe generar problemas');
 });
 
 test('una dirección mal formada se rechaza', () => {

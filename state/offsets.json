@@ -3,7 +3,8 @@
   "base": {
     "sha1": "f1c4b07554d2a3b1ad2f325307051e775ce68087",
     "size": 8388608,
-    "code": "BG3E"
+    "code": "BG3E",
+    "note": "Los 13 offsets se declararon contra el dump e65738e9 (base_sha1 por entrada). A3 los re-deriva sobre esta base con tres confirmaciones antes de escribir contenido."
   },
   "banks": [
     {
@@ -49,8 +50,15 @@
         "tool": "tools/romscan.mjs",
         "date": "2026-11-29",
         "confidence": "verified",
-        "evidence": "romhack/docs/ECOSYSTEM.md"
-      }
+        "evidence": "romhack/docs/ECOSYSTEM.md",
+        "confirmations": {
+          "pattern": "",
+          "reference": "",
+          "structure": ""
+        }
+      },
+      "verified": false,
+      "base_sha1": "e65738e9d67688309f09811a54f495523ec9aada"
     },
     {
       "id": "tiles.banks",
@@ -63,8 +71,15 @@
         "tool": "tools/romscan.mjs",
         "date": "2026-11-29",
         "confidence": "verified",
-        "evidence": "romhack/docs/ECOSYSTEM.md"
-      }
+        "evidence": "romhack/docs/ECOSYSTEM.md",
+        "confirmations": {
+          "pattern": "",
+          "reference": "",
+          "structure": ""
+        }
+      },
+      "verified": false,
+      "base_sha1": "e65738e9d67688309f09811a54f495523ec9aada"
     },
     {
       "id": "events.pool",
@@ -77,8 +92,15 @@
         "tool": "tools/romscan.mjs",
         "date": "2026-11-29",
         "confidence": "verified",
-        "evidence": "romhack/docs/ECOSYSTEM.md"
-      }
+        "evidence": "romhack/docs/ECOSYSTEM.md",
+        "confirmations": {
+          "pattern": "",
+          "reference": "",
+          "structure": ""
+        }
+      },
+      "verified": false,
+      "base_sha1": "e65738e9d67688309f09811a54f495523ec9aada"
     },
     {
       "id": "pal.bg",
@@ -90,8 +112,15 @@
         "tool": "tools/romscan.mjs",
         "date": "2026-11-29",
         "confidence": "verified",
-        "evidence": "romhack/docs/ECOSYSTEM.md"
-      }
+        "evidence": "romhack/docs/ECOSYSTEM.md",
+        "confirmations": {
+          "pattern": "",
+          "reference": "",
+          "structure": ""
+        }
+      },
+      "verified": false,
+      "base_sha1": "e65738e9d67688309f09811a54f495523ec9aada"
     },
     {
       "id": "pal.sprite",
@@ -104,8 +133,15 @@
         "date": "2026-11-29",
         "confidence": "verified",
         "evidence": "romhack/docs/ECOSYSTEM.md",
-        "note": "0x05652C es el último color de la paleta anterior; la paleta real empieza en 0x05652E."
-      }
+        "note": "0x05652C es el último color de la paleta anterior; la paleta real empieza en 0x05652E.",
+        "confirmations": {
+          "pattern": "",
+          "reference": "",
+          "structure": ""
+        }
+      },
+      "verified": false,
+      "base_sha1": "e65738e9d67688309f09811a54f495523ec9aada"
     },
     {
       "id": "vm.interp",
@@ -116,8 +152,15 @@
         "tool": "tools/script-vm.mjs",
         "date": "2026-11-29",
         "confidence": "verified",
-        "evidence": "romhack/docs/MR_SATAN.md"
-      }
+        "evidence": "romhack/docs/MR_SATAN.md",
+        "confirmations": {
+          "pattern": "",
+          "reference": "",
+          "structure": ""
+        }
+      },
+      "verified": false,
+      "base_sha1": "e65738e9d67688309f09811a54f495523ec9aada"
     },
     {
       "id": "vm.opcodes",
@@ -129,8 +172,15 @@
         "tool": "tools/script-vm.mjs",
         "date": "2026-11-29",
         "confidence": "verified",
-        "evidence": "romhack/docs/MR_SATAN.md"
-      }
+        "evidence": "romhack/docs/MR_SATAN.md",
+        "confirmations": {
+          "pattern": "",
+          "reference": "",
+          "structure": ""
+        }
+      },
+      "verified": false,
+      "base_sha1": "e65738e9d67688309f09811a54f495523ec9aada"
     },
     {
       "id": "vm.callbank.a",
@@ -143,8 +193,15 @@
         "tool": "tools/script-vm.mjs",
         "date": "2026-11-29",
         "confidence": "verified",
-        "evidence": "romhack/docs/MR_SATAN.md"
-      }
+        "evidence": "romhack/docs/MR_SATAN.md",
+        "confirmations": {
+          "pattern": "",
+          "reference": "",
+          "structure": ""
+        }
+      },
+      "verified": false,
+      "base_sha1": "e65738e9d67688309f09811a54f495523ec9aada"
     },
     {
       "id": "vm.callbank.b",
@@ -157,8 +214,15 @@
         "tool": "tools/script-vm.mjs",
         "date": "2026-11-29",
         "confidence": "verified",
-        "evidence": "romhack/docs/MR_SATAN.md"
-      }
+        "evidence": "romhack/docs/MR_SATAN.md",
+        "confirmations": {
+          "pattern": "",
+          "reference": "",
+          "structure": ""
+        }
+      },
+      "verified": false,
+      "base_sha1": "e65738e9d67688309f09811a54f495523ec9aada"
     },
     {
       "id": "table.xp",
@@ -170,8 +234,15 @@
         "tool": "tools/romscan.mjs",
         "date": "2026-11-29",
         "confidence": "verified",
-        "evidence": "romhack/docs/MR_SATAN.md"
-      }
+        "evidence": "romhack/docs/MR_SATAN.md",
+        "confirmations": {
+          "pattern": "",
+          "reference": "",
+          "structure": ""
+        }
+      },
+      "verified": false,
+      "base_sha1": "e65738e9d67688309f09811a54f495523ec9aada"
     },
     {
       "id": "art.licenseImage",
@@ -183,8 +254,15 @@
         "tool": "tools/decompress.mjs",
         "date": "2026-11-29",
         "confidence": "verified",
-        "evidence": "romhack/docs/ECOSYSTEM.md"
-      }
+        "evidence": "romhack/docs/ECOSYSTEM.md",
+        "confirmations": {
+          "pattern": "",
+          "reference": "",
+          "structure": ""
+        }
+      },
+      "verified": false,
+      "base_sha1": "e65738e9d67688309f09811a54f495523ec9aada"
     },
     {
       "id": "mrsatan.scratch",
@@ -196,8 +274,15 @@
         "tool": "tools/mrsatan.mjs",
         "date": "2026-11-29",
         "confidence": "verified",
-        "evidence": "romhack/docs/MR_SATAN.md"
-      }
+        "evidence": "romhack/docs/MR_SATAN.md",
+        "confirmations": {
+          "pattern": "",
+          "reference": "",
+          "structure": ""
+        }
+      },
+      "verified": false,
+      "base_sha1": "e65738e9d67688309f09811a54f495523ec9aada"
     },
     {
       "id": "mrsatan.entityArray",
@@ -210,8 +295,15 @@
         "tool": "tools/mrsatan.mjs",
         "date": "2026-11-29",
         "confidence": "verified",
-        "evidence": "romhack/docs/MR_SATAN.md"
-      }
+        "evidence": "romhack/docs/MR_SATAN.md",
+        "confirmations": {
+          "pattern": "",
+          "reference": "",
+          "structure": ""
+        }
+      },
+      "verified": false,
+      "base_sha1": "e65738e9d67688309f09811a54f495523ec9aada"
     }
   ]
 }
