@@ -5,7 +5,9 @@
 # Producto (artefacto `repomix-pack`, carpeta `pack/`, gitignored):
 #   - buu-fury.xml  — pack canónico de repomix (estilo xml, parsable)
 #   - buu-fury.json — el mismo contenido en estilo json
-#   - pack.yml      — manifiesto del producto (repo, commit, fecha, conteos)
+#   - pack.yml      — manifiesto del producto (repo, commit, fecha del commit,
+#                     conteos). Sin timestamps de ejecución: determinismo
+#                     (orden de trabajo, regla 0.2.5).
 #
 # Por defecto se excluyen las exportaciones de Discord (ruido de chat); se
 # reincorporan con el input manual `incluir_exportaciones`.
@@ -71,7 +73,7 @@ jobs:
           repositorio: ${GITHUB_REPOSITORY}
           rama: ${GITHUB_REF_NAME}
           commit: ${GITHUB_SHA}
-          fecha_utc: $(date -u +%FT%TZ)
+          commit_fecha: $(git log -1 --format=%cI)
           repomix:
             version: 1.19.0
             formatos: [buu-fury.xml, buu-fury.json]

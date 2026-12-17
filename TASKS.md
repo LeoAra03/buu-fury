@@ -1,5 +1,15 @@
 # Cola de trabajo
 
+> **Cola vigente: PARTE 14 de [`docs/ORDEN_DE_TRABAJO.md`](docs/ORDEN_DE_TRABAJO.md).**
+> Esta cola F0–F6 cubrió el bootstrap (F0 cerrado el 2026-12-13) y queda como
+> referencia: sus criterios de aceptación siguen aplicando a los tools
+> equivalentes. Donde las dos colas se solapan, manda la PARTE 14.
+>
+> **Estado (2026-12-13):** A1 «clonar» hecho (`work/buusfury-disasm`,
+> gitignored); «construir» y A2–A8 **BLOCKED** — sin `baserom.gba` ni entorno
+> Windows/ADS 1.2 (regla 0.2.7). Siguiente línea desbloqueada: Fase B (tools
+> con tests sobre datos sintéticos).
+
 Cada tarea tiene contexto, criterio de aceptación ejecutable y evidencia
 exigida. **No se toma una tarea de fase N+1 con la fase N abierta.**
 

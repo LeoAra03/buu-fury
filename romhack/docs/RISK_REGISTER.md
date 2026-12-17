@@ -20,6 +20,7 @@ no es una promesa de que la mitigación ya esté implementada.
 | R13 | Cambiar la expectativa de un test para que pase | Media | Medio | Prohibido en `AGENTS.md`; cualquier cambio debe justificarse en el commit y, si es real, en la spec. | Revisión |
 | R14 | Flashcart real rechaza la ROM expandida | Baja | Alto | No se asume hardware: se documenta; si el build se publica, probar en una flashcart compatible antes de recomendarlo. | Usuario |
 | R15 | El contenedor `log4-sprite/v1` no alcanza para sprites grandes | Baja | Medio | El formato se extiende por ADR; no por romper el esquema en silencio. | Agente |
+| R16 | La Fase A del orden de trabajo no corre en el entorno disponible (sin `baserom.gba`, sin Windows/ADS 1.2) | Alta | Medio | A1 «clonar» hecho en `work/buusfury-disasm`; A1-construir a A8 marcados `BLOCKED` (regla 0.2.7) hasta tener ROM y toolchain; mientras tanto se avanza la Fase B con tests sobre datos sintéticos. | Usuario (ROM/entorno) + Agente |
 
 ## Riesgos de proceso
 

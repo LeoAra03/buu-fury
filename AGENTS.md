@@ -21,6 +21,12 @@ Este archivo es el contrato para agentes y colaboradores. Si algo aquí dice
 - `templates/` — plantillas de contenido. Un arco nuevo es rellenar campos.
 - `.github/workflows/` — `ci.yml` corre `npm run verify` sin ROM; `repomix.yml`
   empaqueta el repo con repomix y publica `pack/` como artefacto descargable.
+- `docs/ORDEN_DE_TRABAJO.md` — especificación de ejecución y cola vigente
+  (PARTE 14). Sus reglas duras (PARTE 0.2) se suman a estos invariantes; sus
+  aclaraciones del comité tienen el mismo peso.
+- `work/` — artefactos de trabajo (clon del desensamblado, salidas),
+  gitignored. `work/buusfury-disasm` es la referencia byte-exacta
+  (`siruiusamory-cmyk/buusfury-disasm`, MPL-2.0).
 - `roms/` (dentro de `romhack/`) — ROM local, gitignored. Nunca se versiona.
 
 ## Invariantes
