@@ -1,0 +1,204 @@
+{
+  "schema": "log4-bgm-discovery/v1",
+  "date": "2026-12-18",
+  "target": {
+    "path": "/home/user/buu-fury/romhack/Dragon Ball Z - Buu's Fury (USA).gba",
+    "pathInRegistry": "romhack/Dragon Ball Z - Buu's Fury (USA).gba",
+    "sha1": "f1c4b07554d2a3b1ad2f325307051e775ce68087",
+    "size": 8388608
+  },
+  "scope": {
+    "classification": "standalone configured-base discovery",
+    "a3Denominator": 13,
+    "countedInA3": false,
+    "reason": "The BGM candidate is not one of the 13 legacy A3 seed IDs and does not re-anchor any A3 seed."
+  },
+  "result": {
+    "id": "bgm.table",
+    "address": "0x3BB78C",
+    "base_sha1": "f1c4b07554d2a3b1ad2f325307051e775ce68087",
+    "status": "STRUCTURAL_PASS_NOT_A3",
+    "classification": "exploratory-current-base-discovery",
+    "countedInA3": false,
+    "confirmations": [
+      {
+        "id": "instrument-directory-block-tiling",
+        "ok": true,
+        "evidence": "79 records x 12 B; 343010 B of blocks tile [0x3195A8, 0x36D18A) with 2 B before the directory"
+      },
+      {
+        "id": "music-record-schema",
+        "ok": true,
+        "evidence": "53 records x 20 B; +8 points to the discovered instrument directory and +12 to its end in every record; +0/+4 are in-ROM payload pointers; +18 is zero"
+      },
+      {
+        "id": "incoming-pointer-xrefs",
+        "ok": true,
+        "sites": [
+          2296,
+          16912,
+          21596,
+          36112
+        ],
+        "evidence": "4 aligned ROM pointer literal(s) reference the discovered table at 0x8F8, 0x4210, 0x545C, 0x8D10"
+      }
+    ],
+    "roundTrip": {
+      "address": 3913612,
+      "signatureLength": 1060,
+      "signatureSha256": "80b7e71581996515d672b35920650c26c09b6880eb24fe6bc9b4197f9b86a225",
+      "matches": [
+        3913612
+      ],
+      "sameAddress": true
+    },
+    "exactAddress": null,
+    "expectedAddress": null,
+    "discovery": {
+      "method": "blind structural search: self-delimiting 79x12 asset directory, then 53x20 records linking it at +8",
+      "instrumentTable": "0x36D18C",
+      "instrumentCount": 79,
+      "instrumentStride": 12,
+      "entryCount": 53,
+      "stride": 20,
+      "candidateCount": 1
+    },
+    "details": {
+      "ok": true,
+      "address": 3913612,
+      "addressHex": "0x3BB78C",
+      "entryCount": 53,
+      "stride": 20,
+      "instrumentTable": 3592588,
+      "instrumentTableHex": "0x36D18C",
+      "instrumentCount": 79,
+      "instrumentStride": 12,
+      "instrumentDirectory": {
+        "offset": 3592588,
+        "address": "0x36D18C",
+        "count": 79,
+        "stride": 12,
+        "pointerOffset": 0,
+        "lengthOffset": 8,
+        "terminalPadding": 2,
+        "blockStart": 3249576,
+        "blockEnd": 3592586,
+        "blockBytes": 343010
+      },
+      "candidates": [
+        {
+          "offset": 3913612,
+          "address": "0x3BB78C",
+          "count": 53,
+          "stride": 20,
+          "instrumentPointerOffset": 8,
+          "instrumentAddress": 137810316,
+          "blockPointerOffset": 12,
+          "blockPointerAddress": 137811264,
+          "payloadPointerOffsets": [
+            0,
+            4
+          ],
+          "minimumCount": 833,
+          "maximumCount": 2176,
+          "pointerOccurrences": 53
+        }
+      ],
+      "pointerSites": [
+        3913620,
+        3913640,
+        3913660,
+        3913680,
+        3913700,
+        3913720,
+        3913740,
+        3913760,
+        3913780,
+        3913800,
+        3913820,
+        3913840,
+        3913860,
+        3913880,
+        3913900,
+        3913920,
+        3913940,
+        3913960,
+        3913980,
+        3914000,
+        3914020,
+        3914040,
+        3914060,
+        3914080,
+        3914100,
+        3914120,
+        3914140,
+        3914160,
+        3914180,
+        3914200,
+        3914220,
+        3914240,
+        3914260,
+        3914280,
+        3914300,
+        3914320,
+        3914340,
+        3914360,
+        3914380,
+        3914400,
+        3914420,
+        3914440,
+        3914460,
+        3914480,
+        3914500,
+        3914520,
+        3914540,
+        3914560,
+        3914580,
+        3914600,
+        3914620,
+        3914640,
+        3914660
+      ],
+      "confirmations": [
+        {
+          "id": "instrument-directory-block-tiling",
+          "ok": true,
+          "evidence": "79 records x 12 B; 343010 B of blocks tile [0x3195A8, 0x36D18A) with 2 B before the directory"
+        },
+        {
+          "id": "music-record-schema",
+          "ok": true,
+          "evidence": "53 records x 20 B; +8 points to the discovered instrument directory and +12 to its end in every record; +0/+4 are in-ROM payload pointers; +18 is zero"
+        },
+        {
+          "id": "incoming-pointer-xrefs",
+          "ok": true,
+          "sites": [
+            2296,
+            16912,
+            21596,
+            36112
+          ],
+          "evidence": "4 aligned ROM pointer literal(s) reference the discovered table at 0x8F8, 0x4210, 0x545C, 0x8D10"
+        }
+      ],
+      "roundTrip": {
+        "address": 3913612,
+        "signatureLength": 1060,
+        "signatureSha256": "80b7e71581996515d672b35920650c26c09b6880eb24fe6bc9b4197f9b86a225",
+        "matches": [
+          3913612
+        ],
+        "sameAddress": true
+      },
+      "reason": null,
+      "method": "blind structural search: self-delimiting 79x12 asset directory, then 53x20 records linking it at +8"
+    },
+    "ok": true
+  },
+  "summary": {
+    "targets": 1,
+    "structuralPasses": 1,
+    "countedInA3": 0
+  }
+}

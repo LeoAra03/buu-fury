@@ -4,7 +4,8 @@
     "sha1": "f1c4b07554d2a3b1ad2f325307051e775ce68087",
     "size": 8388608,
     "code": "BG3E",
-    "note": "Los 13 offsets se declararon contra el dump e65738e9 (base_sha1 por entrada). A3 los re-deriva sobre esta base con tres confirmaciones antes de escribir contenido."
+    "note": "La base activa es f1c4b07554d2a3b1ad2f325307051e775ce68087; las 13 semillas siguen ancladas a e65738e9d67688309f09811a54f495523ec9aada y no se han reanclado. No se reutilizan firmas de otra revisión.",
+    "path": "romhack/Dragon Ball Z - Buu's Fury (USA).gba"
   },
   "banks": [
     {
@@ -49,8 +50,8 @@
         "method": "romscan",
         "tool": "tools/romscan.mjs",
         "date": "2026-11-29",
-        "confidence": "verified",
-        "evidence": "romhack/docs/ECOSYSTEM.md",
+        "confidence": "candidate",
+        "evidence": "Semilla heredada para A3 (base_sha1 e65738e9d67688309f09811a54f495523ec9aada); no revalidada en la base activa f1c4b075554d2a3b1ad2f325307051e775ce68087.",
         "confirmations": {
           "pattern": "",
           "reference": "",
@@ -70,8 +71,8 @@
         "method": "romscan",
         "tool": "tools/romscan.mjs",
         "date": "2026-11-29",
-        "confidence": "verified",
-        "evidence": "romhack/docs/ECOSYSTEM.md",
+        "confidence": "candidate",
+        "evidence": "Semilla heredada para A3 (base_sha1 e65738e9d67688309f09811a54f495523ec9aada); no revalidada en la base activa f1c4b075554d2a3b1ad2f325307051e775ce68087.",
         "confirmations": {
           "pattern": "",
           "reference": "",
@@ -91,8 +92,8 @@
         "method": "romscan",
         "tool": "tools/romscan.mjs",
         "date": "2026-11-29",
-        "confidence": "verified",
-        "evidence": "romhack/docs/ECOSYSTEM.md",
+        "confidence": "candidate",
+        "evidence": "Semilla heredada para A3 (base_sha1 e65738e9d67688309f09811a54f495523ec9aada); no revalidada en la base activa f1c4b075554d2a3b1ad2f325307051e775ce68087.",
         "confirmations": {
           "pattern": "",
           "reference": "",
@@ -111,8 +112,8 @@
         "method": "romscan",
         "tool": "tools/romscan.mjs",
         "date": "2026-11-29",
-        "confidence": "verified",
-        "evidence": "romhack/docs/ECOSYSTEM.md",
+        "confidence": "candidate",
+        "evidence": "Semilla heredada para A3 (base_sha1 e65738e9d67688309f09811a54f495523ec9aada); no revalidada en la base activa f1c4b075554d2a3b1ad2f325307051e775ce68087.",
         "confirmations": {
           "pattern": "",
           "reference": "",
@@ -131,8 +132,8 @@
         "method": "romscan",
         "tool": "tools/romscan.mjs",
         "date": "2026-11-29",
-        "confidence": "verified",
-        "evidence": "romhack/docs/ECOSYSTEM.md",
+        "confidence": "candidate",
+        "evidence": "Semilla heredada para A3 (base_sha1 e65738e9d67688309f09811a54f495523ec9aada); no revalidada en la base activa f1c4b075554d2a3b1ad2f325307051e775ce68087.",
         "note": "0x05652C es el último color de la paleta anterior; la paleta real empieza en 0x05652E.",
         "confirmations": {
           "pattern": "",
@@ -151,8 +152,8 @@
         "method": "disasm",
         "tool": "tools/script-vm.mjs",
         "date": "2026-11-29",
-        "confidence": "verified",
-        "evidence": "romhack/docs/MR_SATAN.md",
+        "confidence": "candidate",
+        "evidence": "Semilla heredada para A3 (base_sha1 e65738e9d67688309f09811a54f495523ec9aada); no revalidada en la base activa f1c4b075554d2a3b1ad2f325307051e775ce68087.",
         "confirmations": {
           "pattern": "",
           "reference": "",
@@ -171,8 +172,8 @@
         "method": "disasm",
         "tool": "tools/script-vm.mjs",
         "date": "2026-11-29",
-        "confidence": "verified",
-        "evidence": "romhack/docs/MR_SATAN.md",
+        "confidence": "candidate",
+        "evidence": "Semilla heredada para A3 (base_sha1 e65738e9d67688309f09811a54f495523ec9aada); no revalidada en la base activa f1c4b075554d2a3b1ad2f325307051e775ce68087.",
         "confirmations": {
           "pattern": "",
           "reference": "",
@@ -192,8 +193,8 @@
         "method": "disasm",
         "tool": "tools/script-vm.mjs",
         "date": "2026-11-29",
-        "confidence": "verified",
-        "evidence": "romhack/docs/MR_SATAN.md",
+        "confidence": "candidate",
+        "evidence": "Semilla heredada para A3 (base_sha1 e65738e9d67688309f09811a54f495523ec9aada); no revalidada en la base activa f1c4b075554d2a3b1ad2f325307051e775ce68087.",
         "confirmations": {
           "pattern": "",
           "reference": "",
@@ -213,8 +214,8 @@
         "method": "disasm",
         "tool": "tools/script-vm.mjs",
         "date": "2026-11-29",
-        "confidence": "verified",
-        "evidence": "romhack/docs/MR_SATAN.md",
+        "confidence": "candidate",
+        "evidence": "Semilla heredada para A3 (base_sha1 e65738e9d67688309f09811a54f495523ec9aada); no revalidada en la base activa f1c4b075554d2a3b1ad2f325307051e775ce68087.",
         "confirmations": {
           "pattern": "",
           "reference": "",
@@ -233,8 +234,8 @@
         "method": "romscan",
         "tool": "tools/romscan.mjs",
         "date": "2026-11-29",
-        "confidence": "verified",
-        "evidence": "romhack/docs/MR_SATAN.md",
+        "confidence": "candidate",
+        "evidence": "Semilla heredada para A3 (base_sha1 e65738e9d67688309f09811a54f495523ec9aada); no revalidada en la base activa f1c4b075554d2a3b1ad2f325307051e775ce68087.",
         "confirmations": {
           "pattern": "",
           "reference": "",
@@ -253,8 +254,8 @@
         "method": "romscan",
         "tool": "tools/decompress.mjs",
         "date": "2026-11-29",
-        "confidence": "verified",
-        "evidence": "romhack/docs/ECOSYSTEM.md",
+        "confidence": "candidate",
+        "evidence": "Semilla heredada para A3 (base_sha1 e65738e9d67688309f09811a54f495523ec9aada); no revalidada en la base activa f1c4b075554d2a3b1ad2f325307051e775ce68087.",
         "confirmations": {
           "pattern": "",
           "reference": "",
@@ -273,8 +274,8 @@
         "method": "manual",
         "tool": "tools/mrsatan.mjs",
         "date": "2026-11-29",
-        "confidence": "verified",
-        "evidence": "romhack/docs/MR_SATAN.md",
+        "confidence": "candidate",
+        "evidence": "Semilla heredada para A3 (base_sha1 e65738e9d67688309f09811a54f495523ec9aada); no revalidada en la base activa f1c4b075554d2a3b1ad2f325307051e775ce68087.",
         "confirmations": {
           "pattern": "",
           "reference": "",
@@ -294,8 +295,8 @@
         "method": "manual",
         "tool": "tools/mrsatan.mjs",
         "date": "2026-11-29",
-        "confidence": "verified",
-        "evidence": "romhack/docs/MR_SATAN.md",
+        "confidence": "candidate",
+        "evidence": "Semilla heredada para A3 (base_sha1 e65738e9d67688309f09811a54f495523ec9aada); no revalidada en la base activa f1c4b075554d2a3b1ad2f325307051e775ce68087.",
         "confirmations": {
           "pattern": "",
           "reference": "",

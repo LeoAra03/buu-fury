@@ -1,0 +1,154 @@
+{
+  "schema": "log4-a3-confirmations/v2",
+  "date": "2026-12-18",
+  "target": {
+    "path": "/home/user/buu-fury/romhack/Dragon Ball Z - Buu's Fury (USA).gba",
+    "pathInRegistry": "romhack/Dragon Ball Z - Buu's Fury (USA).gba",
+    "sha1": "f1c4b07554d2a3b1ad2f325307051e775ce68087",
+    "size": 8388608,
+    "code": "BG3E"
+  },
+  "profile": "bases/f1c4b07554d2a3b1ad2f325307051e775ce68087.json",
+  "scope": {
+    "name": "13 legacy A3 seed offsets",
+    "bgmDiscovery": "state/bgm-discovery.json is a separate configured-base exploration and is excluded from this denominator"
+  },
+  "entries": [
+    {
+      "id": "sprite.defs",
+      "address": "0x006B6BD8",
+      "base_sha1": "f1c4b07554d2a3b1ad2f325307051e775ce68087",
+      "status": "BLOCKED",
+      "confirmations": [],
+      "roundTrip": null,
+      "reason": "entry.base_sha1 e65738e9d67688309f09811a54f495523ec9aada differs from configured base f1c4b07554d2a3b1ad2f325307051e775ce68087",
+      "ok": false
+    },
+    {
+      "id": "tiles.banks",
+      "address": "0x00179764",
+      "base_sha1": "f1c4b07554d2a3b1ad2f325307051e775ce68087",
+      "status": "BLOCKED",
+      "confirmations": [],
+      "roundTrip": null,
+      "reason": "entry.base_sha1 e65738e9d67688309f09811a54f495523ec9aada differs from configured base f1c4b07554d2a3b1ad2f325307051e775ce68087",
+      "ok": false
+    },
+    {
+      "id": "events.pool",
+      "address": "0x0079B704",
+      "base_sha1": "f1c4b07554d2a3b1ad2f325307051e775ce68087",
+      "status": "BLOCKED",
+      "confirmations": [],
+      "roundTrip": null,
+      "reason": "entry.base_sha1 e65738e9d67688309f09811a54f495523ec9aada differs from configured base f1c4b07554d2a3b1ad2f325307051e775ce68087",
+      "ok": false
+    },
+    {
+      "id": "pal.bg",
+      "address": "0x05632C",
+      "base_sha1": "f1c4b07554d2a3b1ad2f325307051e775ce68087",
+      "status": "BLOCKED",
+      "confirmations": [],
+      "roundTrip": null,
+      "reason": "entry.base_sha1 e65738e9d67688309f09811a54f495523ec9aada differs from configured base f1c4b07554d2a3b1ad2f325307051e775ce68087",
+      "ok": false
+    },
+    {
+      "id": "pal.sprite",
+      "address": "0x05652E",
+      "base_sha1": "f1c4b07554d2a3b1ad2f325307051e775ce68087",
+      "status": "BLOCKED",
+      "confirmations": [],
+      "roundTrip": null,
+      "reason": "entry.base_sha1 e65738e9d67688309f09811a54f495523ec9aada differs from configured base f1c4b07554d2a3b1ad2f325307051e775ce68087",
+      "ok": false
+    },
+    {
+      "id": "vm.interp",
+      "address": "0x08004038",
+      "base_sha1": "f1c4b07554d2a3b1ad2f325307051e775ce68087",
+      "status": "BLOCKED",
+      "confirmations": [],
+      "roundTrip": null,
+      "reason": "entry.base_sha1 e65738e9d67688309f09811a54f495523ec9aada differs from configured base f1c4b07554d2a3b1ad2f325307051e775ce68087",
+      "ok": false
+    },
+    {
+      "id": "vm.opcodes",
+      "address": "0x080554C0",
+      "base_sha1": "f1c4b07554d2a3b1ad2f325307051e775ce68087",
+      "status": "BLOCKED",
+      "confirmations": [],
+      "roundTrip": null,
+      "reason": "entry.base_sha1 e65738e9d67688309f09811a54f495523ec9aada differs from configured base f1c4b07554d2a3b1ad2f325307051e775ce68087",
+      "ok": false
+    },
+    {
+      "id": "vm.callbank.a",
+      "address": "0x08055098",
+      "base_sha1": "f1c4b07554d2a3b1ad2f325307051e775ce68087",
+      "status": "BLOCKED",
+      "confirmations": [],
+      "roundTrip": null,
+      "reason": "entry.base_sha1 e65738e9d67688309f09811a54f495523ec9aada differs from configured base f1c4b07554d2a3b1ad2f325307051e775ce68087",
+      "ok": false
+    },
+    {
+      "id": "vm.callbank.b",
+      "address": "0x08055478",
+      "base_sha1": "f1c4b07554d2a3b1ad2f325307051e775ce68087",
+      "status": "BLOCKED",
+      "confirmations": [],
+      "roundTrip": null,
+      "reason": "entry.base_sha1 e65738e9d67688309f09811a54f495523ec9aada differs from configured base f1c4b07554d2a3b1ad2f325307051e775ce68087",
+      "ok": false
+    },
+    {
+      "id": "table.xp",
+      "address": "0x06B7084",
+      "base_sha1": "f1c4b07554d2a3b1ad2f325307051e775ce68087",
+      "status": "BLOCKED",
+      "confirmations": [],
+      "roundTrip": null,
+      "reason": "entry.base_sha1 e65738e9d67688309f09811a54f495523ec9aada differs from configured base f1c4b07554d2a3b1ad2f325307051e775ce68087",
+      "ok": false
+    },
+    {
+      "id": "art.licenseImage",
+      "address": "0x055620",
+      "base_sha1": "f1c4b07554d2a3b1ad2f325307051e775ce68087",
+      "status": "BLOCKED",
+      "confirmations": [],
+      "roundTrip": null,
+      "reason": "entry.base_sha1 e65738e9d67688309f09811a54f495523ec9aada differs from configured base f1c4b07554d2a3b1ad2f325307051e775ce68087",
+      "ok": false
+    },
+    {
+      "id": "mrsatan.scratch",
+      "address": "0x075C509",
+      "base_sha1": "f1c4b07554d2a3b1ad2f325307051e775ce68087",
+      "status": "BLOCKED",
+      "confirmations": [],
+      "roundTrip": null,
+      "reason": "entry.base_sha1 e65738e9d67688309f09811a54f495523ec9aada differs from configured base f1c4b07554d2a3b1ad2f325307051e775ce68087",
+      "ok": false
+    },
+    {
+      "id": "mrsatan.entityArray",
+      "address": "0x074350",
+      "base_sha1": "f1c4b07554d2a3b1ad2f325307051e775ce68087",
+      "status": "BLOCKED",
+      "confirmations": [],
+      "roundTrip": null,
+      "reason": "entry.base_sha1 e65738e9d67688309f09811a54f495523ec9aada differs from configured base f1c4b07554d2a3b1ad2f325307051e775ce68087",
+      "ok": false
+    }
+  ],
+  "summary": {
+    "total": 13,
+    "verified": 0,
+    "blocked": 13,
+    "pending": 0
+  }
+}

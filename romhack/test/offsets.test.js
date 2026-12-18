@@ -4,7 +4,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  OFFSETS, ENTRIES, resolve, getEntry, validateOffsets, check,
+  OFFSETS, ENTRIES, A3_OFFSET_IDS, resolve, getEntry, validateOffsets, check, canonicalBase,
 } from '../tools/offsets.mjs';
 import { VM } from '../tools/script-vm.mjs';
 import { SPRITE_PAL_OFFSET } from '../tools/sprite-convert.mjs';
@@ -27,6 +27,16 @@ test('los contadores vienen del registro, no de constantes sueltas', () => {
   assert.equal(VM.tableCount, 283);
 });
 
+test('el denominador A3 contiene exactamente las 13 semillas y excluye BGM exploratorio', () => {
+  assert.equal(ENTRIES.length, 13);
+  assert.deepEqual(
+    ENTRIES.map((entry) => entry.id).sort(),
+    [...A3_OFFSET_IDS].sort(),
+  );
+  assert.ok(!A3_OFFSET_IDS.includes('bgm.table'));
+  assert.ok(ENTRIES.every((entry) => entry.base_sha1 === 'e65738e9d67688309f09811a54f495523ec9aada'));
+});
+
 test('las herramientas resuelven los mismos valores', () => {
   assert.equal(VM.interpreter, resolve('vm.interp'));
   assert.equal(VM.handlerTable, resolve('vm.opcodes'));
@@ -46,13 +56,28 @@ test('el registro real cumple su contrato según su estado', () => {
   if (marked) {
     assert.ok(problems.length >= ENTRIES.length);
     for (const e of ENTRIES) assert.ok(problems.some((p) => p.startsWith(`${e.id}:`)), e.id);
-    for (const p of problems) assert.match(p, /derivado|re-derivar|verified|base_sha1|confirmación/);
+    for (const p of problems) assert.match(p, /derivado|re-derivar|verified|base_sha1|confirmación|round-trip|firma/);
     assert.equal(check().ok, false);
   } else {
     assert.deepEqual(problems, []);
     assert.equal(check().ok, true);
   }
   assert.equal(ENTRIES.length, 13);
+});
+
+test('offsets:check ancla la base a roms.sha1, state/roms.json y baserom.sha1 disponible', () => {
+  const canonical = canonicalBase();
+  assert.equal(canonical.sha1, OFFSETS.base.sha1);
+  assert.deepEqual(canonical.problems, []);
+
+  assert.equal(canonical.disasm.mode, 'reference-only', 'baserom.sha1 metadata is not byte evidence without baserom.gba');
+
+  const mutated = {
+    ...OFFSETS,
+    base: { ...OFFSETS.base, sha1: '0'.repeat(40) },
+  };
+  const problems = validateOffsets(mutated, { strict: true });
+  assert.ok(problems.some((p) => /no coincide con baserom\.sha1 canónico/.test(p)));
 });
 
 test('un offset inexistente lanza un error claro', () => {
@@ -92,13 +117,19 @@ test('una entrada sin base_sha1, de otra revisión o sin confirmaciones no compi
         confirmations: { pattern: 'x', reference: 'y', structure: 'z' },
         ...provExtra,
       },
+      roundTrip: {
+        sameAddress: true,
+        matches: ['0x0A000000'],
+        signatureBytes: 4,
+        signatureSha256: 'a'.repeat(64),
+      },
       ...extra,
     }],
   });
   const strict = (d) => validateOffsets(d, { strict: true });
   const of = (res) => res.filter((p) => p.includes('bad.base'));
   assert.ok(of(strict(mk({ base_sha1: undefined }))).some((p) => /falta base_sha1/.test(p)));
-  assert.ok(of(strict(mk({ base_sha1: 'e65738e9d67688309f09811a54f495523ec9aada' }))).some((p) => /derivado de e65738e9/.test(p)));
+  assert.ok(of(strict(mk({ base_sha1: 'e65738e9d67688309f09811a54f495523ec9aada' }))).some((p) => /base_sha1 e65738e9.*baserom\.sha1/.test(p)));
   assert.ok(of(strict(mk({ verified: false }))).some((p) => /verified !== true/.test(p)));
   assert.ok(of(strict(mk({}, { confirmations: { pattern: '', reference: 'y', structure: 'z' } }))).some((p) => /confirmación "pattern" vacía/.test(p)));
   assert.ok(of(strict(mk({}, {}))).length === 0, 'la entrada completa no debe generar problemas');

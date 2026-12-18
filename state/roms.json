@@ -1,23 +1,23 @@
 {
   "schema": "log4-local-roms/v1",
-  "nota": "Identificación de las copias locales (gitignored, nunca se versionan). Los hashes sirven como identificadores de revisión, no como distribución. Regla 0.2.2 del orden de trabajo: toda cifra va con su procedencia.",
-  "procedencia": "sha1sum(1) sobre los archivos y cabecera GBA (title 0xA0, code 0xAC) leída con node; medido el 2026-12-17 sobre los archivos entregados en el commit a02af9b de la rama",
+  "nota": "La base activa se declara en base (sha1 + path) y tiene perfil en bases/<sha1>.json. trackedBinaryExceptions permite solo la base; referencias históricas aún trackeadas quedan visibles como deuda de assert.",
+  "procedencia": "sha1sum(1) sobre los archivos locales y cabecera GBA (title 0xA0, code 0xAC) leída con node; medido el 2026-12-17 sobre las copias presentes en romhack/ con sus nombres originales. No se mueven ni renombrarán para cumplir rutas de herramientas.",
   "roms": [
     {
       "id": "buusfury-usa",
       "archivo_original": "Dragon Ball Z - Buu's Fury (USA).gba",
-      "ruta_local": "romhack/roms/buusfury.gba",
+      "ruta_local": "romhack/Dragon Ball Z - Buu's Fury (USA).gba",
       "sha1": "f1c4b07554d2a3b1ad2f325307051e775ce68087",
       "size": 8388608,
       "title": "DBZBUUSFURY",
       "code": "BG3E",
       "region": "USA",
-      "rol": "base canónica (PARTE 1.1 del orden de trabajo; coincide con work/buusfury-disasm/baserom.sha1)"
+      "rol": "base configurada ya presente en el árbol versionado; perfil seleccionado por SHA-1"
     },
     {
       "id": "log1-eu",
       "archivo_original": "Dragon Ball Z - The Legacy of Goku (Europe) (En,Fr,De,Es,It).gba",
-      "ruta_local": "romhack/roms/log1-eu.gba",
+      "ruta_local": "romhack/Dragon Ball Z - The Legacy of Goku (Europe) (En,Fr,De,Es,It).gba",
       "sha1": "c2691355247b03083578071d4d4a017f5599be20",
       "size": 8388608,
       "title": "DRAGONBALL Z",
@@ -28,7 +28,7 @@
     {
       "id": "log2-usa",
       "archivo_original": "Dragon Ball Z - The Legacy of Goku II (USA).gba",
-      "ruta_local": "romhack/roms/log2-usa.gba",
+      "ruta_local": "romhack/Dragon Ball Z - The Legacy of Goku II (USA).gba",
       "sha1": "18e0715dec419f3501c301511530d2edcd590f8b",
       "size": 8388608,
       "title": "DBZLGCYGOKU2",
@@ -36,5 +36,18 @@
       "region": "USA",
       "rol": "referencia de la saga (motor Webfoot emparentado)"
     }
+  ],
+  "base": {
+    "id": "buusfury-usa",
+    "path": "romhack/Dragon Ball Z - Buu's Fury (USA).gba",
+    "sha1": "f1c4b07554d2a3b1ad2f325307051e775ce68087",
+    "size": 8388608,
+    "code": "BG3E",
+    "title": "DBZBUUSFURY",
+    "crc32": "01c1707f",
+    "region": "USA"
+  },
+  "trackedBinaryExceptions": [
+    "romhack/Dragon Ball Z - Buu's Fury (USA).gba"
   ]
 }

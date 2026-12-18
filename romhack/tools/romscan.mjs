@@ -10,10 +10,15 @@
 // ROM. No reemplaza el trabajo de la comunidad: lo valida contra tus bytes.
 
 import fs from 'node:fs';
+import path from 'node:path';
+import crypto from 'node:crypto';
+import { fileURLToPath } from 'node:url';
 import { decodePalette } from './tiles.mjs';
-import { readHeader } from './rom.mjs';
+import { readHeader, sha1, findRom } from './rom.mjs';
+import { getConfiguredBase, readBaseProfile, REPO_ROOT } from './base.mjs';
 
 const ROM_BASE = 0x08000000;
+const TOOL_DIR = path.dirname(fileURLToPath(import.meta.url));
 
 /**
  * Busca una paleta de 256 entradas con las características de la paleta de sprites
@@ -168,34 +173,269 @@ export function pointerScan(rom, target) {
   return { count, first };
 }
 
+function romTargetOffset(value, romLength) {
+  if (value < ROM_BASE || value >= ROM_BASE + romLength) return null;
+  return value - ROM_BASE;
+}
+
+/** Find self-delimiting 79 x 12-byte asset directories without an address seed. */
+export function findAssetDirectoryCandidates(rom, {
+  count = 79,
+  stride = 12,
+  pointerOffset = 0,
+  lengthOffset = 8,
+  terminalPadding = 2,
+} = {}) {
+  if (!Buffer.isBuffer(rom)) throw new TypeError('findAssetDirectoryCandidates requires a Buffer');
+  const candidates = [];
+  const lastStart = rom.length - count * stride;
+  for (let start = 0; start <= lastStart; start += 4) {
+    const first = romTargetOffset(rom.readUInt32LE(start + pointerOffset), rom.length);
+    if (first === null || start + lengthOffset + 2 > rom.length) continue;
+    let previous = -1;
+    let blockBytes = 0;
+    let valid = true;
+    for (let index = 0; index < count; index += 1) {
+      const record = start + index * stride;
+      const target = romTargetOffset(rom.readUInt32LE(record + pointerOffset), rom.length);
+      const length = rom.readUInt16LE(record + lengthOffset);
+      if (target === null || length === 0 || target <= previous) { valid = false; break; }
+      if (index + 1 < count) {
+        const next = romTargetOffset(rom.readUInt32LE(record + stride + pointerOffset), rom.length);
+        if (next === null || target + length !== next) { valid = false; break; }
+      } else if (target + length + terminalPadding !== start) {
+        valid = false;
+        break;
+      }
+      previous = target;
+      blockBytes += length;
+    }
+    if (valid) {
+      candidates.push({
+        offset: start,
+        address: `0x${start.toString(16).toUpperCase()}`,
+        count,
+        stride,
+        pointerOffset,
+        lengthOffset,
+        terminalPadding,
+        blockStart: first,
+        blockEnd: start - terminalPadding,
+        blockBytes,
+      });
+    }
+  }
+  return candidates;
+}
+
+export function discoverAssetDirectory(rom, options = {}) {
+  const candidates = findAssetDirectoryCandidates(rom, options);
+  return {
+    ok: candidates.length === 1,
+    candidates,
+    directory: candidates.length === 1 ? candidates[0] : null,
+    reason: candidates.length === 0 ? 'asset-directory-not-found' : candidates.length > 1 ? 'asset-directory-ambiguous' : null,
+  };
+}
+
+function allPointerSites(rom, targetAddress) {
+  const sites = [];
+  for (let offset = 0; offset + 4 <= rom.length; offset += 4) {
+    const value = rom.readUInt32LE(offset);
+    if (value === targetAddress || value === (targetAddress | 1)) sites.push(offset);
+  }
+  return sites;
+}
+
+function musicRecordCandidates(rom, instrumentDirectory, {
+  count = 53,
+  stride = 20,
+  instrumentPointerOffset = 8,
+  blockPointerOffset = 12,
+  payloadPointerOffsets = [0, 4],
+  countOffset = 16,
+  paddingOffset = 18,
+} = {}) {
+  const instrumentAddress = ROM_BASE + instrumentDirectory.offset;
+  const instrumentEnd = instrumentDirectory.offset + instrumentDirectory.count * instrumentDirectory.stride;
+  const lowAddress = ROM_BASE + instrumentEnd;
+  const highAddress = ROM_BASE + rom.length;
+  const sites = allPointerSites(rom, instrumentAddress);
+  const candidates = [];
+  for (const fieldOffset of sites) {
+    const start = fieldOffset - instrumentPointerOffset;
+    if (start < 0 || start % 4 !== 0 || start + count * stride > rom.length) continue;
+    let valid = true;
+    let minimumCount = 0xffff;
+    let maximumCount = 0;
+    for (let index = 0; index < count; index += 1) {
+      const record = start + index * stride;
+      if (rom.readUInt32LE(record + instrumentPointerOffset) !== instrumentAddress
+          || rom.readUInt32LE(record + blockPointerOffset) !== ROM_BASE + instrumentEnd
+          || rom.readUInt16LE(record + paddingOffset) !== 0) {
+        valid = false;
+        break;
+      }
+      const itemCount = rom.readUInt16LE(record + countOffset);
+      if (itemCount === 0) { valid = false; break; }
+      minimumCount = Math.min(minimumCount, itemCount);
+      maximumCount = Math.max(maximumCount, itemCount);
+      for (const offset of payloadPointerOffsets) {
+        const pointer = rom.readUInt32LE(record + offset);
+        if (pointer < lowAddress || pointer >= highAddress) { valid = false; break; }
+      }
+      if (!valid) break;
+    }
+    if (valid) {
+      candidates.push({
+        offset: start,
+        address: `0x${start.toString(16).toUpperCase()}`,
+        count,
+        stride,
+        instrumentPointerOffset,
+        instrumentAddress,
+        blockPointerOffset,
+        blockPointerAddress: ROM_BASE + instrumentEnd,
+        payloadPointerOffsets,
+        minimumCount,
+        maximumCount,
+        pointerOccurrences: sites.length,
+      });
+    }
+  }
+  return { candidates, pointerSites: sites };
+}
+
+/**
+ * Blindly locate the music directory by first discovering the adjacent,
+ * self-delimiting instrument directory, then following its pointer from the
+ * fixed field in the 53 records. No old-dump bytes or address seed are used.
+ */
+export function blindSearchBgm(rom, options = {}) {
+  const directoryResult = discoverAssetDirectory(rom, options.instrumentDirectory);
+  if (!directoryResult.ok) {
+    return {
+      ok: false,
+      address: null,
+      instrumentDirectory: directoryResult,
+      candidates: [],
+      confirmations: [],
+      roundTrip: null,
+      reason: directoryResult.reason,
+    };
+  }
+  const instrumentDirectory = directoryResult.directory;
+  const records = musicRecordCandidates(rom, instrumentDirectory, options.musicRecords);
+  const candidates = records.candidates;
+  if (candidates.length !== 1) {
+    return {
+      ok: false,
+      address: null,
+      instrumentDirectory: directoryResult,
+      candidates,
+      pointerSites: records.pointerSites,
+      confirmations: [],
+      roundTrip: null,
+      reason: candidates.length ? 'music-table-ambiguous' : 'music-table-not-found',
+    };
+  }
+
+  const found = candidates[0];
+  const tableBytes = rom.subarray(found.offset, found.offset + found.count * found.stride);
+  const signatureSha256 = crypto.createHash('sha256').update(tableBytes).digest('hex');
+  const signatureMatches = [];
+  let from = 0;
+  while (from <= rom.length - tableBytes.length) {
+    const hit = rom.indexOf(tableBytes, from);
+    if (hit < 0) break;
+    signatureMatches.push(hit);
+    from = hit + 1;
+  }
+  const roundTrip = {
+    address: found.offset,
+    signatureLength: tableBytes.length,
+    signatureSha256,
+    matches: signatureMatches,
+    sameAddress: signatureMatches.length === 1 && signatureMatches[0] === found.offset,
+  };
+
+  const instrumentConfirm = {
+    id: 'instrument-directory-block-tiling',
+    ok: true,
+    evidence: `${instrumentDirectory.count} records x ${instrumentDirectory.stride} B; ${instrumentDirectory.blockBytes} B of blocks tile [0x${instrumentDirectory.blockStart.toString(16).toUpperCase()}, 0x${instrumentDirectory.blockEnd.toString(16).toUpperCase()}) with ${instrumentDirectory.terminalPadding} B before the directory`,
+  };
+  const recordsConfirm = {
+    id: 'music-record-schema',
+    ok: true,
+    evidence: `${found.count} records x ${found.stride} B; +${found.instrumentPointerOffset} points to the discovered instrument directory and +${found.blockPointerOffset} to its end in every record; +0/+4 are in-ROM payload pointers; +18 is zero`,
+  };
+  const xrefSites = allPointerSites(rom, ROM_BASE + found.offset);
+  const referencesConfirm = {
+    id: 'incoming-pointer-xrefs',
+    ok: xrefSites.length > 0,
+    sites: xrefSites,
+    evidence: `${xrefSites.length} aligned ROM pointer literal(s) reference the discovered table at ${xrefSites.map((site) => `0x${site.toString(16).toUpperCase()}`).join(', ') || 'none'}`,
+  };
+  const confirmations = [instrumentConfirm, recordsConfirm, referencesConfirm];
+  const ok = confirmations.every((confirmation) => confirmation.ok) && roundTrip.sameAddress;
+  return {
+    ok,
+    address: found.offset,
+    addressHex: found.address,
+    entryCount: found.count,
+    stride: found.stride,
+    instrumentTable: instrumentDirectory.offset,
+    instrumentTableHex: instrumentDirectory.address,
+    instrumentCount: instrumentDirectory.count,
+    instrumentStride: instrumentDirectory.stride,
+    instrumentDirectory,
+    candidates,
+    pointerSites: records.pointerSites,
+    confirmations,
+    roundTrip,
+    reason: ok ? null : 'confirmation-or-round-trip-failed',
+    method: 'blind structural search: self-delimiting 79x12 asset directory, then 53x20 records linking it at +8',
+  };
+}
+
+export function validateBgmAddress(rom, expectedAddress, options = {}) {
+  const result = blindSearchBgm(rom, options);
+  return {
+    ...result,
+    expectedAddress,
+    exactAddress: result.address === expectedAddress,
+    ok: result.ok && result.address === expectedAddress,
+  };
+}
+
 export function disasmRefs(disasmRoot, fileOffset) {
-  // Menciones de la dirección en el disasm (hex con/sin prefijos), como
-  // evidencia de referencia entrante con procedencia file:line.
-  const forms = new Set();
-  const full = fileOffset.toString(16).toUpperCase().replace(/^0+/, '');
-  forms.add(full);
-  forms.add('0' + full);
-  if (full.length >= 5) forms.add('08' + full.padStart(6, '0'));
-  const rx = new RegExp(`(${[...forms].join('|')})`, 'i');
+  const busHex = (ROM_BASE + fileOffset).toString(16).toUpperCase().padStart(8, '0');
+  const offsetHex = fileOffset.toString(16).toUpperCase();
+  const numeric = new RegExp(`(?<![0-9a-f_])(?:0x)?(?:${busHex}|${offsetHex})(?![0-9a-f_])`, 'i');
+  const symbol = new RegExp(`\\b(?:loc|sub|arm|unk|data|obj)_0*${busHex}(?![0-9a-f_])`, 'i');
+  const labelDefinition = /^\s*\|[^|]+\|\s*$/;
+  const assemblyDirective = /^\s*(?:INCBIN|INCLUDE|EXPORT|EQU|CODE(?:16|32)?|ALIGN|AREA|END|THUMB|ARM)\b/i;
   const hits = [];
+  const asmRoot = path.join(disasmRoot, 'asm');
   const walk = (dir) => {
-    for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
-      const p = path.join(dir, e.name);
-      if (e.isDirectory()) {
-        if (e.name === '.git') continue;
-        walk(p);
-      } else if (/\.(s|inc|py|json|txt|md|csv|ld)$/i.test(e.name)) {
-        const text = fs.readFileSync(p, 'utf8');
-        const lines = text.split('\n');
-        for (let i = 0; i < lines.length; i += 1) {
-          if (rx.test(lines[i]) && hits.length < 3) {
-            hits.push(`${path.relative(disasmRoot, p)}:${i + 1}`);
-          }
+    if (!fs.existsSync(dir) || hits.length >= 8) return;
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      if (hits.length >= 8) break;
+      const file = path.join(dir, entry.name);
+      if (entry.isDirectory()) {
+        walk(file);
+      } else if (/\.(s|inc)$/i.test(entry.name)) {
+        const lines = fs.readFileSync(file, 'utf8').split(/\r?\n/);
+        for (let index = 0; index < lines.length && hits.length < 8; index += 1) {
+          const line = lines[index];
+          const trimmed = line.trim();
+          if (!trimmed || /^[;#]|\/\//.test(trimmed) || labelDefinition.test(line) || assemblyDirective.test(line)) continue;
+          if (numeric.test(line) || symbol.test(line)) hits.push(`${path.relative(disasmRoot, file)}:${index + 1}`);
         }
       }
     }
   };
-  if (fs.existsSync(disasmRoot)) walk(disasmRoot);
+  walk(asmRoot);
   return hits;
 }
 
@@ -267,125 +507,249 @@ function imageStructure(rom, addr, size) {
   return { size, mean: +mean.toFixed(1), variance: +(varsum / size).toFixed(1) };
 }
 
-export function confirmEntry(rom, entry, disasmRoot) {
-  const addr = Number(entry.addr);
-  const romAddr = ROM_BASE + addr;
+/** Normalize a file offset or GBA ROM-bus address to a byte offset. */
+export function fileOffsetForAddress(address, romLength) {
+  const value = typeof address === 'number' ? address : Number(address);
+  if (!Number.isSafeInteger(value) || value < 0) throw new TypeError(`invalid ROM address: ${address}`);
+  const offset = value >= ROM_BASE && value < ROM_BASE + romLength ? value - ROM_BASE : value;
+  if (offset >= romLength) throw new RangeError(`ROM address ${address} is out of range`);
+  return offset;
+}
 
-  // Prueba 1 — patrón: ventana ±64 B única en el ROM.
-  const win = window128(rom, addr);
-  const uniq = findUnique(rom, win);
-  const pattern = {
-    ok: uniq.count === 1,
-    evidence: `ventana 128 B @ ${entry.addr}: ${uniq.count} coincidencia(s) en el ROM${uniq.offset === addr ? ' (en la misma dirección)' : uniq.offset >= 0 ? ` (primera en 0x00${uniq.offset.toString(16).toUpperCase().padStart(6, '0')})` : ''}`,
-  };
-
-  // Prueba 2 — referencia: puntero entrante en el ROM o mención en el disasm.
-  const scan = pointerScan(rom, romAddr);
-  const scanThumb = pointerScan(rom, romAddr | 1);
-  const refs = disasmRefs(disasmRoot, addr);
-  const reference = {
-    ok: scan.count + scanThumb.count > 0 || refs.length > 0,
-    evidence: `punteros entrantes: ${scan.count + scanThumb.count} (primeros en ${[...scan.first, ...scanThumb.first].map((o) => '0x00' + o.toString(16).toUpperCase().padStart(6, '0')).join(', ') || '—'}); disasm: ${refs.join(', ') || 'sin menciones'}`,
-  };
-
-  // Prueba 3 — estructura por tipo.
-  let structure;
-  const id = entry.id;
-  if (id.startsWith('pal.')) {
-    const s = paletteStructure(rom, addr);
-    structure = {
-      ok: s.centinelas >= 12 && s.nonBlack >= 16,
-      evidence: `paleta 256 en 16 bloques: centinelas 0x0000 en ${s.centinelas}/16 bloques, ${s.nonBlack} colores no negros`,
-    };
-  } else if (id === 'art.licenseImage') {
-    const s = imageStructure(rom, addr, 38400);
-    structure = {
-      ok: s.variance > 100,
-      evidence: `imagen 38400 B: media ${s.mean}, varianza ${s.variance}`,
-    };
-  } else if (id === 'mrsatan.scratch') {
-    const s = scratchStructure(rom, addr, 1840);
-    structure = {
-      ok: s.libres === s.size && reference.ok === false,
-      evidence: `hueco de 1840 B: ${s.libres}/${s.size} bytes 0x00/0xFF, referencias entrantes ${scan.count}`,
-    };
-  } else if (id === 'table.xp') {
-    const s = xpStructure(rom, addr, entry.count ?? 151);
-    structure = {
-      ok: s.strictAscending,
-      evidence: `tabla XP de ${s.total} entradas: ${s.strictAscending ? '' : 'NO '}estrictamente ascendente, último valor ${s.last}`,
-    };
-  } else if (id.startsWith('vm.callbank')) {
-    const s = codePointerStructure(rom, addr, entry.count ?? 283);
-    structure = {
-      ok: s.inRange === s.total,
-      evidence: `call-bank de ${s.total} entradas: ${s.inRange} punteros en rango de ROM, ${s.thumb} con bit thumb`,
-    };
-  } else if (id === 'vm.opcodes') {
-    const s = codePointerStructure(rom, addr, entry.count ?? 31);
-    structure = {
-      ok: s.inRange === s.total,
-      evidence: `handlers de opcode: ${s.inRange}/${s.total} punteros en rango de ROM, ${s.thumb} con bit thumb`,
-    };
-  } else if (id === 'vm.interp') {
-    const s = tableStructure(rom, addr, 16);
-    const interesting = s.inRange > 0;
-    structure = {
-      ok: interesting || scan.count + scanThumb.count > 0,
-      evidence: `intérprete VM: primeras 16 palabras leíbles (${s.inRange} punteros-plausibles), bytes en rango sí`,
-    };
-  } else {
-    const s = tableStructure(rom, addr, entry.count ?? 4);
-    structure = {
-      ok: s.inRange === s.total,
-      evidence: `tabla de ${s.total} entradas: ${s.inRange} punteros en rango de ROM, ${s.aligned} alineados, targets monótonos: ${s.monotonic ? 'sí' : 'no'}`,
-    };
+/** Full, overlapping byte matches; used by each offset's self-derived round trip. */
+export function findMatches(rom, needle) {
+  if (!Buffer.isBuffer(rom) || !Buffer.isBuffer(needle)) throw new TypeError('findMatches requires Buffers');
+  if (needle.length === 0 || needle.length > rom.length) return [];
+  const matches = [];
+  let from = 0;
+  while (from <= rom.length - needle.length) {
+    const at = rom.indexOf(needle, from);
+    if (at < 0) break;
+    matches.push(at);
+    from = at + 1;
   }
+  return matches;
+}
 
+function rejectedEntry(entry, baseSha1, reason, status = 'BLOCKED') {
   return {
-    id,
-    address: entry.addr,
-    pattern,
-    reference,
-    structure,
-    ok: pattern.ok && reference.ok && structure.ok,
+    id: entry.id,
+    address: entry.addr ?? null,
+    base_sha1: baseSha1,
+    status,
+    confirmations: [],
+    roundTrip: null,
+    reason,
+    ok: false,
   };
 }
 
-export function confirmAll(romPath, offsetsPath, disasmRoot = 'work/buusfury-disasm') {
-  const rom = fs.readFileSync(romPath);
-  const data = JSON.parse(fs.readFileSync(offsetsPath, 'utf8'));
-  const results = data.entries.map((e) => confirmEntry(rom, e, disasmRoot));
+/**
+ * A3 evidence must come from the configured base itself. The specialized BGM
+ * blind search is retained as a separate current-base exploration; BGM is not
+ * one of the 13 legacy A3 seed IDs and is never counted in that denominator.
+ */
+export function confirmEntry(rom, entry, { expectedAddress = null, ...options } = {}) {
+  const measuredBaseSha1 = sha1(rom);
+  if (entry.base_sha1 && entry.base_sha1.toLowerCase() !== measuredBaseSha1) {
+    return rejectedEntry(entry, measuredBaseSha1,
+      `entry.base_sha1 ${entry.base_sha1} differs from configured base ${measuredBaseSha1}`);
+  }
+  if (entry.id !== 'bgm.table' && entry.id !== 'music.table' && entry.kind !== 'musicTable') {
+    return rejectedEntry(entry, measuredBaseSha1, `no blind-search strategy registered for ${entry.id}`, 'PENDING');
+  }
+  const result = blindSearchBgm(rom, options);
+  const requestedAddress = expectedAddress ?? entry.addr;
+  const expected = requestedAddress == null ? null : fileOffsetForAddress(requestedAddress, rom.length);
+  const exactAddress = expected === null || expected === result.address;
+  const ok = result.ok && exactAddress;
   return {
-    rom: { path: romPath, sha1: readHeader(rom).sha1 },
-    base_sha1: data.base?.sha1,
+    id: entry.id,
+    address: entry.addr ?? null,
+    derivedAddress: result.addressHex ?? null,
+    base_sha1: measuredBaseSha1,
+    status: ok ? 'VERIFIED' : 'BLOCKED',
+    confirmations: result.confirmations,
+    roundTrip: result.roundTrip,
+    exactAddress,
+    expectedAddress: requestedAddress,
+    discovery: {
+      method: result.method,
+      instrumentTable: result.instrumentTableHex ?? null,
+      instrumentCount: result.instrumentCount ?? null,
+      instrumentStride: result.instrumentStride ?? null,
+      entryCount: result.entryCount ?? null,
+      stride: result.stride ?? null,
+      candidateCount: result.candidates?.length ?? 0,
+    },
+    reason: result.reason,
+    ok,
+  };
+}
+
+/**
+ * Confirm a profile against its own configured ROM. `sourceRomPath` is
+ * intentionally unsupported: byte signatures are never borrowed from an old
+ * dump. Each result carries its own base_sha1 and round-trip evidence.
+ */
+export function confirmAll(targetRomPath, offsetsPath = null, {
+  disasmRoot = path.join(REPO_ROOT, 'work', 'buusfury-disasm'),
+  expectedAddress = null,
+  root = REPO_ROOT,
+} = {}) {
+  const targetRom = fs.readFileSync(targetRomPath);
+  const configuredBase = getConfiguredBase(root);
+  const targetSha1 = sha1(targetRom);
+  if (targetSha1 !== configuredBase.sha1) {
+    throw new Error(`ROM ${targetSha1} does not match configured base ${configuredBase.sha1}`);
+  }
+  if (targetRom.length !== configuredBase.size) {
+    throw new Error(`ROM size ${targetRom.length} does not match configured base size ${configuredBase.size}`);
+  }
+  const profile = readBaseProfile(configuredBase.sha1, root);
+  const sourcePath = offsetsPath ?? path.join(root, 'state', 'offsets.json');
+  const catalog = JSON.parse(fs.readFileSync(sourcePath, 'utf8'));
+  const profileEntries = new Map((profile?.entries ?? []).map((entry) => [entry.id, entry]));
+  const entries = (catalog.entries ?? []).map((entry) => profileEntries.get(entry.id) ?? entry);
+  for (const entry of profileEntries.values()) {
+    if (!entries.some((candidate) => candidate.id === entry.id)) entries.push(entry);
+  }
+  const results = entries.map((entry) => confirmEntry(targetRom, entry, {
+    expectedAddress: entry.id === 'bgm.table' ? expectedAddress ?? entry.addr : null,
+    disasmRoot,
+  }));
+  return {
+    schema: 'log4-a3-confirmations/v2',
     date: new Date().toISOString().slice(0, 10),
-    results,
+    target: {
+      path: path.resolve(targetRomPath),
+      pathInRegistry: configuredBase.path,
+      sha1: targetSha1,
+      size: targetRom.length,
+      code: readHeader(targetRom).code,
+    },
+    profile: profile?.profilePath ? path.relative(root, profile.profilePath) : null,
+    scope: {
+      name: '13 legacy A3 seed offsets',
+      bgmDiscovery: 'state/bgm-discovery.json is a separate configured-base exploration and is excluded from this denominator',
+    },
+    entries: results,
+    summary: {
+      total: results.length,
+      verified: results.filter((result) => result.ok).length,
+      blocked: results.filter((result) => result.status === 'BLOCKED').length,
+      pending: results.filter((result) => result.status === 'PENDING').length,
+    },
   };
 }
 
+export function writeBgmReport(romPath, { outPath = path.join(REPO_ROOT, 'state', 'bgm-discovery.json'), expectedAddress = null } = {}) {
+  const rom = fs.readFileSync(romPath);
+  const configuredBase = getConfiguredBase();
+  const measuredSha1 = sha1(rom);
+  if (measuredSha1 !== configuredBase.sha1 || rom.length !== configuredBase.size) {
+    throw new Error(`BGM discovery requires configured base ${configuredBase.sha1} (${configuredBase.size} bytes), got ${measuredSha1} (${rom.length} bytes)`);
+  }
+  const result = blindSearchBgm(rom);
+  const exactAddress = expectedAddress === null
+    ? null
+    : result.address === fileOffsetForAddress(expectedAddress, rom.length);
+  const structuralPass = result.ok && (exactAddress === null || exactAddress);
+  const discovery = {
+    id: 'bgm.table',
+    address: result.addressHex ?? null,
+    base_sha1: measuredSha1,
+    status: structuralPass ? 'STRUCTURAL_PASS_NOT_A3' : 'BLOCKED',
+    classification: 'exploratory-current-base-discovery',
+    countedInA3: false,
+    confirmations: result.confirmations,
+    roundTrip: result.roundTrip,
+    exactAddress,
+    expectedAddress,
+    discovery: {
+      method: result.method,
+      instrumentTable: result.instrumentTableHex ?? null,
+      instrumentCount: result.instrumentCount ?? null,
+      instrumentStride: result.instrumentStride ?? null,
+      entryCount: result.entryCount ?? null,
+      stride: result.stride ?? null,
+      candidateCount: result.candidates?.length ?? 0,
+    },
+    details: result,
+    ok: structuralPass,
+  };
+  const report = {
+    schema: 'log4-bgm-discovery/v1',
+    date: new Date().toISOString().slice(0, 10),
+    target: {
+      path: path.resolve(romPath),
+      pathInRegistry: configuredBase.path,
+      sha1: measuredSha1,
+      size: rom.length,
+    },
+    scope: {
+      classification: 'standalone configured-base discovery',
+      a3Denominator: 13,
+      countedInA3: false,
+      reason: 'The BGM candidate is not one of the 13 legacy A3 seed IDs and does not re-anchor any A3 seed.',
+    },
+    result: discovery,
+    summary: {
+      targets: 1,
+      structuralPasses: structuralPass ? 1 : 0,
+      countedInA3: 0,
+    },
+  };
+  fs.mkdirSync(path.dirname(outPath), { recursive: true });
+  fs.writeFileSync(outPath, JSON.stringify(report, null, 2) + '\n');
+  return { report, outPath };
+}
 
 if (import.meta.url === `file://${process.argv[1]}`) {
-  if (process.argv[2] === '--confirm') {
-    const romPath = process.argv[3];
-    const offsetsPath = process.argv[4];
-    const out = confirmAll(romPath, offsetsPath);
-    const reportPath = 'state/a3-confirmations.json';
-    fs.writeFileSync(reportPath, JSON.stringify(out, null, 2) + '\n');
-    let all = true;
-    for (const r of out.results) {
-      all &&= r.ok;
-      console.log(`${r.ok ? 'OK  ' : 'FALLA'} ${r.id} @ ${r.address}`);
-      console.log(`      patrón:     ${r.pattern.ok ? 'sí' : 'NO'} — ${r.pattern.evidence}`);
-      console.log(`      referencia: ${r.reference.ok ? 'sí' : 'NO'} — ${r.reference.evidence}`);
-      console.log(`      estructura: ${r.structure.ok ? 'sí' : 'NO'} — ${r.structure.evidence}`);
+  const option = (name) => process.argv.find((arg) => arg.startsWith(`${name}=`))?.slice(name.length + 1);
+  if (process.argv[2] === '--blind-bgm') {
+    const romPath = process.argv[3] ?? getConfiguredBase().resolvedPath;
+    const expectedAddress = option('--expect') ?? null;
+    const outPath = option('--out') ?? path.join(REPO_ROOT, 'state', 'bgm-discovery.json');
+    const { report, outPath: written } = writeBgmReport(path.resolve(romPath), {
+      outPath: path.resolve(outPath),
+      expectedAddress,
+    });
+    const entry = report.result;
+    console.log(`${entry.ok ? 'STRUCTURAL PASS (not A3)' : 'BLOCKED'} ${entry.id} @ ${entry.address ?? 'not found'} (base ${entry.base_sha1})`);
+    for (const confirmation of entry.confirmations) {
+      console.log(`  ${confirmation.ok ? 'PASS' : 'FAIL'} ${confirmation.id}: ${confirmation.evidence}`);
     }
-    console.log(`reporte: ${reportPath} — ${out.results.filter((r) => r.ok).length}/${out.results.length} con 3/3`);
-    process.exit(all ? 0 : 1);
+    console.log(`  ${entry.roundTrip?.sameAddress ? 'PASS' : 'FAIL'} round-trip: ${entry.roundTrip?.matches?.map((n) => `0x${n.toString(16).toUpperCase()}`).join(', ') ?? 'not run'}; SHA-256 ${entry.roundTrip?.signatureSha256 ?? '—'}`);
+    if (expectedAddress !== null) console.log(`  ${entry.exactAddress ? 'PASS' : 'FAIL'} expected address: ${expectedAddress}`);
+    console.log(`report ${written} — A3 remains 0/13; this standalone BGM result is not counted`);
+    process.exit(entry.ok ? 0 : 2);
   }
-  const romPath = process.argv[2] ?? 'roms/buusfury.gba';
-  if (!fs.existsSync(romPath)) {
-    console.error(`no encontré ${romPath}`);
+  if (process.argv[2] === '--confirm') {
+    if (process.argv.some((arg) => arg.startsWith('--source='))) {
+      console.error('legacy --source signatures are not supported; A3 derives from the configured base itself.');
+      process.exit(2);
+    }
+    const targetRomPath = process.argv[3] ?? getConfiguredBase().resolvedPath;
+    const offsetsPath = process.argv[4] && !process.argv[4].startsWith('--') ? process.argv[4] : null;
+    const disasmRoot = path.resolve(option('--disasm') ?? path.join(REPO_ROOT, 'work', 'buusfury-disasm'));
+    const reportPath = path.resolve(option('--out') ?? path.join(REPO_ROOT, 'state', 'a3-confirmations.json'));
+    const out = confirmAll(path.resolve(targetRomPath), offsetsPath ? path.resolve(offsetsPath) : null, { disasmRoot });
+    fs.mkdirSync(path.dirname(reportPath), { recursive: true });
+    fs.writeFileSync(reportPath, JSON.stringify(out, null, 2) + '\n');
+    for (const result of out.entries) {
+      console.log(`${result.status.padEnd(8)} ${result.id} @ ${result.derivedAddress ?? result.address ?? '—'}`);
+      for (const confirmation of result.confirmations ?? []) {
+        console.log(`      ${confirmation.ok ? 'PASS' : 'FAIL'} ${confirmation.id} — ${confirmation.evidence}`);
+      }
+      if (result.reason) console.log(`      BLOCK ${result.reason}`);
+    }
+    console.log(`report ${reportPath} — ${out.summary.verified}/${out.summary.total} verified; ${out.summary.blocked} blocked`);
+    process.exit(out.summary.verified === out.summary.total ? 0 : 2);
+  }
+  const romPath = process.argv[2] ?? findRom(REPO_ROOT);
+  if (!romPath || !fs.existsSync(romPath)) {
+    console.error(`no encontré la base configurada (${romPath ?? 'sin ruta'})`);
     process.exit(1);
   }
   const res = scan(romPath);

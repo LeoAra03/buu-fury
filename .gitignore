@@ -1,5 +1,7 @@
 
-# ROMs: nunca en el repo (ver romhack/README.md)
+# ROMs y dumps: no versionar archivos nuevos. La ROM base ya trackeada en el
+# commit inicial es la única excepción declarada en state/roms.json.
+romhack/*.gba
 roms/
 
 # Salida del workflow repomix.yml: solo sale como artefacto del run

@@ -6,9 +6,10 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { scanContainers, unpackContainer } from '../tools/decompress.mjs';
+import { findRom } from '../tools/rom.mjs';
 
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
-const ROM = path.join(ROOT, 'roms/buusfury.gba');
+const ROM = findRom(ROOT) ?? path.join(ROOT, 'roms/buusfury.gba');
 const hasRom = fs.existsSync(ROM);
 const maybe = hasRom ? test : test.skip;
 

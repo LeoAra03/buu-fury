@@ -1,0 +1,44 @@
+{
+  "schema": "log4-base-profile/v1",
+  "base": {
+    "id": "buusfury-usa",
+    "path": "romhack/Dragon Ball Z - Buu's Fury (USA).gba",
+    "sha1": "f1c4b07554d2a3b1ad2f325307051e775ce68087",
+    "size": 8388608,
+    "title": "DBZBUUSFURY",
+    "code": "BG3E",
+    "crc32": "01c1707f",
+    "region": "USA",
+    "label": "Buu's Fury USA base"
+  },
+  "verification": {
+    "route": "disassembly-byte-verification",
+    "disassembly": {
+      "mode": "byte-verification",
+      "sha1": "f1c4b07554d2a3b1ad2f325307051e775ce68087",
+      "referenceOnlyForOtherProfiles": true
+    },
+    "gates": [
+      "roms:check",
+      "assert",
+      "test",
+      "art:check",
+      "offsets:check",
+      "state:check",
+      "bootcheck:900",
+      "playthrough",
+      "fuzz",
+      "disassembly:byte-verification"
+    ]
+  },
+  "a3": {
+    "status": "BLOCKED",
+    "verified": 0,
+    "total": 13,
+    "seedBaseSha1": "e65738e9d67688309f09811a54f495523ec9aada",
+    "reason": "No A3 seed has been re-anchored to the configured base. The standalone BGM blind search is recorded separately and is not part of the 13-seed denominator.",
+    "report": "state/a3-confirmations.json",
+    "exploration": "state/bgm-discovery.json"
+  },
+  "entries": []
+}

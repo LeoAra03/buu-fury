@@ -3,11 +3,15 @@
 // validador, el formato BPS, los tiles y la detección de crashes.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { validateRom, readHeader, headerChecksum, EXPECTED } from '../tools/rom.mjs';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { validateRom, readHeader, headerChecksum, EXPECTED, findRom, sha1 } from '../tools/rom.mjs';
 import { applyBPS, createBPS, verifyRomIntegrity, crc32 } from '../tools/bps.mjs';
 import {
   indicesToTiles, tilesToIndices, decodePalette, mapPaletteToRom, rgb888To555, assembleOAM,
 } from '../tools/tiles.mjs';
+import { fileOffsetForAddress, findMatches, confirmEntry, confirmAll, disasmRefs } from '../tools/romscan.mjs';
 
 /** Cartucho GBA sintético: 8 MiB, cabecera plausible, checksum correcto. */
 function syntheticCart({ code = 'BG3E', size = 8388608, fill = 0x00 } = {}) {
@@ -45,6 +49,93 @@ test('el checksum de header se calcula como GBATEK manda', () => {
   rom[0xac] = 0x41; // rompe el código
   assert.notEqual(headerChecksum(rom), rom[0xbd]);
   assert.equal(readHeader(rom).headerChecksum !== readHeader(rom).computedChecksum, true);
+});
+
+test('findRom usa la ruta declarada en el registro local de ROMs', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'log4-rom-location-'));
+  const romPath = path.join(dir, 'roms', 'base.gba');
+  fs.mkdirSync(path.dirname(romPath), { recursive: true });
+  fs.mkdirSync(path.join(dir, 'state'), { recursive: true });
+  fs.writeFileSync(romPath, Buffer.from('base-fixture'));
+  fs.writeFileSync(path.join(dir, 'state', 'roms.json'), JSON.stringify({
+    base: { path: 'roms/base.gba', sha1: 'a'.repeat(40), size: 12, code: 'BG3E' },
+    trackedBinaryExceptions: ['roms/base.gba'],
+  }));
+  try {
+    assert.equal(findRom(dir), romPath);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('A3 cita xrefs de código, no definiciones ni documentación', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'log4-disasm-refs-'));
+  const asm = path.join(dir, 'asm');
+  fs.mkdirSync(asm);
+  fs.writeFileSync(path.join(asm, 'table.s'), ['|loc_08000300|', '  LDR r0, =0x08000300'].join('\n'));
+  fs.writeFileSync(path.join(asm, 'README.md'), 'referencia 0x08000300');
+  try {
+    assert.deepEqual(disasmRefs(dir, 0x300), ['asm/table.s:2']);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('A3 normaliza direcciones GBA y busca coincidencias byte-exactas sin fuentes externas', () => {
+  const source = Buffer.alloc(0x800, 0x55);
+  const target = Buffer.alloc(0x800, 0x66);
+  const sourceOffset = 0x200;
+  const targetOffset = 0x300;
+  for (let i = 0; i < 4; i += 1) {
+    source.writeUInt32LE(0x08000500 + i * 4, sourceOffset + i * 4);
+  }
+  source.subarray(sourceOffset - 64, sourceOffset + 64).copy(target, targetOffset - 64);
+
+  assert.equal(fileOffsetForAddress('0x08000200', source.length), sourceOffset);
+  const exactWindow = source.subarray(sourceOffset - 64, sourceOffset + 64);
+  assert.deepEqual(findMatches(target, exactWindow), [targetOffset - 64]);
+  target[targetOffset - 64 + 10] ^= 0xff;
+  assert.deepEqual(findMatches(target, exactWindow), [], 'una ventana parcialmente parecida no es coincidencia');
+
+  const pending = confirmEntry(source, {
+    id: 'table.synthetic', addr: '0x00000200', kind: 'table', count: 4, stride: 4,
+  });
+  assert.equal(pending.status, 'PENDING', 'no hay una estrategia ciega registrada para una tabla arbitraria');
+  assert.equal(pending.roundTrip, null);
+  assert.deepEqual(pending.confirmations, [], 'no se fabrican pruebas desde el destino');
+});
+
+test('A3 no fabrica una firma desde el destino cuando no existe estrategia ciega', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'log4-a3-pending-'));
+  const target = syntheticCart();
+  const targetPath = path.join(dir, 'target.gba');
+  const offsetsPath = path.join(dir, 'offsets.json');
+  fs.mkdirSync(path.join(dir, 'state'), { recursive: true });
+  fs.writeFileSync(targetPath, target);
+  const entry = {
+    id: 'table.synthetic', addr: null, kind: 'table', count: 4, stride: 4,
+    base_sha1: sha1(target), verified: false,
+    provenance: { method: 'blind-romscan-pending', confidence: 'unverified' },
+  };
+  fs.writeFileSync(path.join(dir, 'state', 'roms.json'), JSON.stringify({
+    base: { path: 'target.gba', sha1: sha1(target), size: target.length, code: 'BG3E' },
+    trackedBinaryExceptions: [],
+  }));
+  fs.writeFileSync(offsetsPath, JSON.stringify({
+    schema: 'log4-offsets/v1',
+    base: { sha1: sha1(target), size: target.length, code: 'BG3E' },
+    entries: [entry],
+  }));
+  try {
+    const report = confirmAll(targetPath, offsetsPath, { root: dir, disasmRoot: dir });
+    assert.deepEqual(report.summary, { total: 1, verified: 0, blocked: 0, pending: 1 });
+    assert.equal(report.entries[0].status, 'PENDING');
+    assert.match(report.entries[0].reason, /no blind-search strategy/);
+    assert.equal(report.entries[0].roundTrip, null);
+    assert.deepEqual(report.entries[0].confirmations, []);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
 });
 
 test('BPS: ida y vuelta byte-exacta', () => {

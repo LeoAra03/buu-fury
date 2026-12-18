@@ -11,6 +11,7 @@ import path from 'node:path';
 import { createRequire } from 'node:module';
 import { installBrowserShims, wrapCanvas } from './browser-shim.mjs';
 import { verifyRomIntegrity } from './bps.mjs';
+import { findRom } from './rom.mjs';
 
 const require = createRequire(import.meta.url);
 
@@ -213,12 +214,14 @@ function decodePngSync(buf) {
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
-  const romPath = process.argv[2];
+  const positional = process.argv.slice(2).filter((a) => !a.startsWith('--'));
+  const romPath = positional[0] ?? findRom(process.cwd());
   if (!romPath) {
-    console.error('uso: node tools/bootcheck.mjs <rom.gba> [--frames=600] [--out=docs/boot]');
+    console.error('uso: node tools/bootcheck.mjs [rom.gba] [--frames=900] [--out=docs/boot]');
+    console.error('No encontré Buu\'s Fury local. Conserva el archivo en romhack/ o colócalo en romhack/roms/.');
     process.exit(1);
   }
-  const frames = Number((process.argv.find((a) => a.startsWith('--frames=')) ?? '--frames=600').split('=')[1]);
+  const frames = Number((process.argv.find((a) => a.startsWith('--frames=')) ?? '--frames=900').split('=')[1]);
   const out = (process.argv.find((a) => a.startsWith('--out=')) ?? '--out=docs/boot').split('=')[1];
   bootCheck(path.resolve(romPath), { frames, outDir: out }).then((res) => {
     console.log(`frames   ${res.framesRun}`);
