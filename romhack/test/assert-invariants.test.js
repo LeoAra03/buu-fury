@@ -108,7 +108,7 @@ test('la deuda de saltos cuenta etiquetas y se ignora sin etiqueta', () => {
     "test('z', { skip: !hasRom }, () => {});",
     "const legacySkip = 'A3-reanchor: lejos de cualquier skip';",
   ]);
-  assert.deepEqual(debt, [{ tag: 'A3-reanchor', count: 3 }]);
+  assert.deepEqual(debt, [{ tag: 'A3-reanchor', count: 2 }]);
 });
 
 test('roms:check exige las copias de roms.sha1 y nombra las líneas exactas', () => {

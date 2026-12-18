@@ -26,7 +26,7 @@ desactualizado. La parte estable de arriba se valida siempre.
 <!-- medicion-local:start -->
 | Campo | Valor |
 |---|---|
-| ROM | `romhack/roms/buusfury.gba` |
+| ROM | `romhack/Dragon Ball Z - Buu's Fury (USA).gba` |
 | SHA-1 | `f1c4b07554d2a3b1ad2f325307051e775ce68087` |
 | Tamaño | 8388608 bytes (8.0 MiB) |
 | Estado | base |

@@ -20,7 +20,7 @@ function tmpPair() {
 test('sin ROM el estado lo dice y no inventa un hash', () => {
   const out = renderState({ romPath: '/no/existe.gba' });
   assert.match(out, /no encontrada/);
-  assert.match(out, /Sin `roms\/buusfury\.gba` no hay hash que reportar/);
+  assert.ok(out.includes("Sin la copia de Buu's Fury indicada por `roms.sha1` no hay hash que reportar."));
   assert.doesNotMatch(out, /SHA-1 \| `[0-9a-f]{40}`/);
 });
 

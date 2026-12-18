@@ -14,7 +14,9 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
+import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
+import { getConfiguredBase, readBaseProfile } from './base.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, '..', '..');
@@ -23,7 +25,106 @@ const OFFSETS_PATH = path.join(ROOT, 'state', 'offsets.json');
 const ADDR_RE = /^0x[0-9a-fA-F]{6,8}$/;
 const SHA1_RE = /^[0-9a-f]{40}$/i;
 
-export const OFFSETS = JSON.parse(fs.readFileSync(OFFSETS_PATH, 'utf8'));
+export const A3_OFFSET_IDS = Object.freeze([
+  'sprite.defs', 'tiles.banks', 'events.pool', 'pal.bg', 'pal.sprite',
+  'vm.interp', 'vm.opcodes', 'vm.callbank.a', 'vm.callbank.b', 'table.xp',
+  'art.licenseImage', 'mrsatan.scratch', 'mrsatan.entityArray',
+]);
+
+/** La revisión activa proviene de state/roms.json, no de un hash del tool. */
+export function canonicalBase(root = ROOT) {
+  const problems = [];
+  let base = null;
+  let profile = null;
+  let manifestSha1 = null;
+  try {
+    base = getConfiguredBase(root);
+  } catch (error) {
+    problems.push(error.message);
+  }
+  if (base) {
+    try {
+      profile = readBaseProfile(base.sha1, root);
+      if (!profile) problems.push(`falta bases/${base.sha1}.json para la base configurada`);
+      else if (profile.base?.size !== base.size || profile.base?.code !== base.code) {
+        problems.push('el perfil de base no coincide en size/code con state/roms.json');
+      }
+    } catch (error) {
+      problems.push(error.message);
+    }
+    try {
+      const records = fs.readFileSync(path.join(root, 'roms.sha1'), 'utf8')
+        .split(/\r?\n/)
+        .map((line) => line.match(/^([0-9a-f]{40})  (.+)$/i))
+        .filter(Boolean);
+      const match = records.find((record) => record[1].toLowerCase() === base.sha1
+        && record[2] === base.path);
+      if (match) manifestSha1 = match[1].toLowerCase();
+      else problems.push(`roms.sha1 no contiene la base configurada ${base.sha1}  ${base.path}`);
+    } catch {
+      problems.push('no se puede leer roms.sha1 para identificar la base configurada');
+    }
+    if (manifestSha1 && manifestSha1 !== base.sha1) {
+      problems.push(`state/roms.json (${base.sha1}) y roms.sha1 (${manifestSha1}) discrepan`);
+    }
+  }
+
+  const disasmRoot = path.join(root, 'work', 'buusfury-disasm');
+  const disasmHashPath = path.join(disasmRoot, 'baserom.sha1');
+  const disasmRomPath = path.join(disasmRoot, 'baserom.gba');
+  let disasmSha1 = null;
+  if (fs.existsSync(disasmHashPath)) {
+    disasmSha1 = fs.readFileSync(disasmHashPath, 'utf8').trim().toLowerCase();
+    if (!SHA1_RE.test(disasmSha1)) disasmSha1 = null;
+  }
+  let disasmMode = 'reference-only';
+  if (base && disasmSha1 === base.sha1 && fs.existsSync(disasmRomPath) && fs.existsSync(base.resolvedPath)) {
+    try {
+      const reference = fs.readFileSync(disasmRomPath);
+      const configured = fs.readFileSync(base.resolvedPath);
+      const referenceSha1 = crypto.createHash('sha1').update(reference).digest('hex');
+      if (reference.length === base.size && referenceSha1 === base.sha1 && reference.equals(configured)) {
+        disasmMode = 'byte-gate';
+      }
+    } catch {
+      // Metadata remains reference-only unless exact reference bytes are readable.
+    }
+  }
+  return {
+    sha1: base?.sha1 ?? manifestSha1,
+    path: base?.path ?? null,
+    profilePath: profile?.profilePath ?? null,
+    disasm: { sha1: disasmSha1, mode: disasmMode },
+    problems,
+  };
+}
+
+const configuredBase = getConfiguredBase(ROOT);
+const configuredProfile = readBaseProfile(configuredBase.sha1, ROOT);
+const stateOffsets = JSON.parse(fs.readFileSync(OFFSETS_PATH, 'utf8'));
+
+function mergeProfileEntries(catalog = [], profile = []) {
+  const overrides = new Map(profile.map((entry) => [entry.id, entry]));
+  const merged = catalog.map((entry) => overrides.get(entry.id) ?? entry);
+  for (const entry of profile) {
+    if (!catalog.some((item) => item.id === entry.id)) merged.push(entry);
+  }
+  return merged;
+}
+
+const mergedEntries = mergeProfileEntries(stateOffsets.entries ?? [], configuredProfile?.entries ?? []);
+export const OFFSETS = {
+  ...stateOffsets,
+  base: {
+    sha1: configuredBase.sha1,
+    size: configuredBase.size,
+    code: configuredBase.code,
+    title: configuredBase.title,
+    path: configuredBase.path,
+  },
+  banks: configuredProfile?.banks ?? stateOffsets.banks ?? [],
+  entries: mergedEntries,
+};
 export const ENTRIES = OFFSETS.entries ?? [];
 export const BANKS = OFFSETS.banks ?? [];
 
@@ -32,11 +133,11 @@ export const BANKS = OFFSETS.banks ?? [];
  * Valida el registro de offsets. Por defecto, comprobaciones estructurales
  * (forma, ids, direcciones, provenance) — ahí vive la compuerta de
  * assert-invariants. Con `{ strict: true }` (offsets:check, writers) se exige
- * además el estado de derivación: base_sha1 == base.sha1, verified:true y las
- * tres confirmaciones del protocolo A3. Durante una re-derivación el registro
- * está marcado y el modo estricto falla a propósito, entrada por entrada.
+ * además el estado de derivación: base_sha1 == el hash canónico de baserom,
+ * verified:true y las tres confirmaciones del protocolo A3. Durante una
+ * re-derivación el registro está marcado y el modo estricto falla a propósito.
  */
-export function validateOffsets(data = OFFSETS, { strict = false } = {}) {
+export function validateOffsets(data = OFFSETS, { strict = false, root = ROOT, canonicalBaseSha1 } = {}) {
   const problems = [];
 
   if (data.schema !== 'log4-offsets/v1') {
@@ -54,9 +155,32 @@ export function validateOffsets(data = OFFSETS, { strict = false } = {}) {
     problems.push('base.code falta');
   }
 
+  let strictBaseSha1 = base?.sha1;
+  if (strict) {
+    const canonical = canonicalBase(root);
+    problems.push(...canonical.problems);
+    strictBaseSha1 = canonicalBaseSha1 ?? canonical.sha1;
+    if (strictBaseSha1 && base?.sha1 !== strictBaseSha1) {
+      problems.push(`base.sha1 ${base?.sha1 ?? '<falta>'} no coincide con baserom.sha1 canónico ${strictBaseSha1}`);
+    }
+  }
+
   if (!Array.isArray(data.entries)) {
     problems.push('entries no es un arreglo');
     return problems;
+  }
+
+  if (data === OFFSETS) {
+    const actual = data.entries.map((entry) => entry?.id).filter((id) => typeof id === 'string');
+    for (const id of A3_OFFSET_IDS) {
+      if (!actual.includes(id)) problems.push(`falta offset A3 obligatorio: ${id}`);
+    }
+    for (const id of actual) {
+      if (!A3_OFFSET_IDS.includes(id)) problems.push(`offset fuera del conjunto A3 de 13: ${id}`);
+    }
+    if (actual.length !== A3_OFFSET_IDS.length) {
+      problems.push(`el conjunto A3 debe tener exactamente ${A3_OFFSET_IDS.length} offsets; tiene ${actual.length}`);
+    }
   }
 
   const seen = new Set();
@@ -99,26 +223,42 @@ export function validateOffsets(data = OFFSETS, { strict = false } = {}) {
     }
 
     if (strict) {
-      // Base de derivación: una entrada sin base_sha1 o derivada de otra
-      // revisión no compila (orden de trabajo 1.2: no se mezclan revisiones).
-      const baseSha1 = data.base?.sha1;
-    if (typeof entry.base_sha1 !== 'string' || !/^[0-9a-f]{40}$/.test(entry.base_sha1)) {
-      problems.push(`${entry.id}: falta base_sha1 (revisión sobre la que se derivó)`);
-    } else if (baseSha1 && entry.base_sha1 !== baseSha1) {
-      problems.push(`${entry.id}: derivado de ${entry.base_sha1.slice(0, 12)}…, no de la base ${baseSha1.slice(0, 12)}… — re-derivar antes de usar`);
-    }
-    if (entry.verified !== true) {
-      problems.push(`${entry.id}: verified !== true (pendiente de re-derivación con tres confirmaciones)`);
-    }
-    const conf = prov.confirmations;
-    if (!conf || typeof conf !== 'object') {
-      problems.push(`${entry.id}: sin confirmaciones (pattern/reference/structure)`);
-    } else {
-      for (const k of ['pattern', 'reference', 'structure']) {
-        if (typeof conf[k] !== 'string' || !conf[k].trim()) {
-          problems.push(`${entry.id}: confirmación "${k}" vacía`);
+      // La base viene de los hashes versionados y, si existe, de
+      // work/buusfury-disasm/baserom.sha1; nunca se confía en offsets.json solo.
+      if (typeof entry.base_sha1 !== 'string' || !SHA1_RE.test(entry.base_sha1)) {
+        problems.push(`${entry.id}: falta base_sha1 (revisión sobre la que se derivó)`);
+      } else if (strictBaseSha1 && entry.base_sha1 !== strictBaseSha1) {
+        problems.push(`${entry.id}: base_sha1 ${entry.base_sha1} no coincide con baserom.sha1 ${strictBaseSha1} — re-derivar antes de usar`);
+      }
+      if (entry.verified !== true) {
+        problems.push(`${entry.id}: verified !== true (pendiente de re-derivación con tres confirmaciones)`);
+      }
+      const conf = prov.confirmations;
+      if (!conf || typeof conf !== 'object') {
+        problems.push(`${entry.id}: sin confirmaciones (pattern/reference/structure)`);
+      } else {
+        for (const k of ['pattern', 'reference', 'structure']) {
+          if (typeof conf[k] !== 'string' || !conf[k].trim()) {
+            problems.push(`${entry.id}: confirmación "${k}" vacía`);
+          }
+        }
+        const independent = ['pattern', 'reference', 'structure']
+          .map((key) => typeof conf[key] === 'string' ? conf[key].trim() : '')
+          .filter(Boolean);
+        if (new Set(independent).size !== 3) {
+          problems.push(`${entry.id}: confirmación: las tres pruebas deben ser independientes y distintas`);
         }
       }
+      const roundTrip = entry.roundTrip;
+      const roundTripMatches = Array.isArray(roundTrip?.matches) ? roundTrip.matches : [];
+      const matchesAddress = roundTripMatches.length === 1
+        && String(roundTripMatches[0]).toUpperCase() === String(entry.addr).toUpperCase();
+      if (roundTrip?.sameAddress !== true || !matchesAddress) {
+        problems.push(`${entry.id}: falta romscan round-trip único a ${entry.addr}`);
+      }
+      if (!Number.isInteger(roundTrip?.signatureBytes) || roundTrip.signatureBytes <= 0
+          || !/^[0-9a-f]{64}$/i.test(roundTrip?.signatureSha256 ?? '')) {
+        problems.push(`${entry.id}: firma de round-trip incompleta (bytes/SHA-256)`);
       }
     }
   }
@@ -141,7 +281,7 @@ export function getEntry(id) {
   return entry;
 }
 
-/** Devuelve la dirección como entero, o lanza si el offset no está verificado. */
+/** Devuelve la dirección declarada como candidato; offsets:check aplica la compuerta estricta. */
 export function resolve(id) {
   const entry = getEntry(id);
   if (!ADDR_RE.test(entry.addr ?? '')) {

@@ -7,8 +7,10 @@ import {
   SCRATCH, ENTITY_ARRAY, A, OP,
 } from '../tools/mrsatan.mjs';
 import { disassemble, KNOWN_A } from '../tools/script-vm.mjs';
+import { findRom } from '../tools/rom.mjs';
 
-const ROM_PATH = path.join(import.meta.dirname, '..', 'roms', 'buusfury.gba');
+const ROM_ROOT = path.join(import.meta.dirname, '..');
+const ROM_PATH = findRom(ROM_ROOT) ?? path.join(ROM_ROOT, 'roms', 'buusfury.gba');
 const hasRom = fs.existsSync(ROM_PATH);
 // Los tests «legacy» ejercitan el parche Mr. Satan sobre SU base: el dump
 // e65738e9 (BASE_SHA1). La ROM canónica f1c4b075 es otra revisión y

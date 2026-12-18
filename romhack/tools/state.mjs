@@ -152,8 +152,8 @@ export function renderState({ romPath = null, romBuffer = null } = {}) {
   );
 
   if (!rom.buffer) {
-    lines.push('- Sin `roms/buusfury.gba` no hay hash que reportar. Este estado es el esperado en CI; no es un fallo.');
-    lines.push('- Coloca una copia legal en `romhack/roms/` (gitignored) y vuelve a ejecutar `node tools/state.mjs`.');
+    lines.push('- Sin la copia de Buu\'s Fury indicada por `roms.sha1` no hay hash que reportar. Este estado es el esperado en CI; no es un fallo.');
+    lines.push('- Las copias existentes pueden quedar en `romhack/` con su nombre original; no se mueven. Para una copia nueva, `romhack/roms/` sigue siendo una ruta local válida.');
   } else if (info.status === 'expandida') {
     lines.push('- El archivo mide 32 MiB: es una ROM expandida. Confirma que `state/rom.json` registra su SHA-1 antes de escribir encima.');
     lines.push('- La expansión 24 MiB reales + 8 MiB de colchón se decide con canarios; ver `docs/decisions/ADR-0001-expansion-32mib.md`.');
@@ -171,7 +171,7 @@ export function renderState({ romPath = null, romBuffer = null } = {}) {
 export function renderLayout() {
   const problems = validateOffsets();
   const sorted = [...ENTRIES].sort((a, b) => parseInt(a.addr, 16) - parseInt(b.addr, 16));
-  const verified = ENTRIES.filter((e) => e.provenance?.confidence === 'verified').length;
+  const verified = ENTRIES.filter((e) => e.verified === true).length;
   const lines = [
     '# ROM_LAYOUT',
     '',
@@ -181,13 +181,13 @@ export function renderLayout() {
     '',
     `${ENTRIES.length} entradas · ${verified} con confianza \`verified\` · ${ENTRIES.length - verified} pendientes o desconocidas`,
     '',
-    '| ID | Dirección | Tipo | Conteo | Stride | Método | Confianza | Evidencia |',
-    '|---|---|---|---|---|---|---|---|',
+    '| ID | Dirección | Tipo | Conteo | Stride | Método | Confianza | A3 | Evidencia |',
+    '|---|---|---|---|---|---|---|---|---|',
   ];
 
   for (const e of sorted) {
     const prov = e.provenance ?? {};
-    lines.push(`| \`${e.id}\` | ${e.addr} | ${e.kind ?? '—'} | ${e.count ?? '—'} | ${e.stride ?? '—'} | ${prov.method ?? '—'} | ${prov.confidence ?? '—'} | ${prov.evidence ?? '—'} |`);
+    lines.push(`| \`${e.id}\` | ${e.addr} | ${e.kind ?? '—'} | ${e.count ?? '—'} | ${e.stride ?? '—'} | ${prov.method ?? '—'} | ${prov.confidence ?? '—'} | ${e.verified === true ? 'verificado' : 'pendiente'} | ${prov.evidence ?? '—'} |`);
   }
 
   lines.push('', '## Bancos candidatos', '', 'Los bancos no son entradas de contenido: son ranuras de expansión.', 'Su estado lo decide el canario, no una suposición.', '', '| ID | Dirección | Usable | Método | Confianza | Nota |', '|---|---|---|---|---|---|');
@@ -245,7 +245,7 @@ export function checkState({ stateDir = STATE_DIR, docsDir = DOCS_DIR, strict = 
   const problems = [];
   const measured = rom ?? readRom();
   if (strict && !measured.buffer) {
-    problems.push('modo --strict: se exige la ROM local (romhack/roms/) y no está');
+    problems.push('modo --strict: se exige una ROM local registrada en roms.sha1 y no está');
   }
   problems.push(...romsJsonProblems(measured, stateDir));
   const expected = [

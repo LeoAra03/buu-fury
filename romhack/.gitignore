@@ -1,5 +1,5 @@
 node_modules/
-# La ROM y cualquier dump son locales. Lo que se publica es el .bps.
+# ROMs y dumps locales; los binarios existentes en el historial no se alteran.
 roms/
 *.gba
 *.gbc
